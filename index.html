@@ -3,121 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Release Tracker</title>
-  <meta name="description" content="Upcoming and past releases for an AI film and music studio, on an 80s neon car-radio dashboard.">
-  <meta name="theme-color" content="#07060c">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314141c'/%3E%3Crect x='4' y='10' width='24' height='12' rx='2.5' fill='%2303050a' stroke='%234df3ff' stroke-width='1.6'/%3E%3Crect x='11' y='7' width='2.4' height='18' rx='1.2' fill='%23ff3fd5'/%3E%3C/svg%3E">
+  <title>Release Radio · Release tracker</title>
+  <meta name="description" content="A cyberpunk radio for an AI film and music studio's releases: genre stations, their artists, and a status for every release.">
+  <meta name="theme-color" content="#06040c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2306040c'/%3E%3Cpath d='M9 8v16l12-8z' fill='%23f3e600'/%3E%3Cpath d='M23 8v16M3 16h6M21 16h8' stroke='%23f3e600' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=VT323&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script src="data.js" defer></script>
+  <script src="mascot.js" defer></script>
+  <script src="fx.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="horizon" aria-hidden="true"></div>
+  <canvas class="city" id="city" aria-hidden="true"></canvas>
+  <div class="static" id="static" aria-hidden="true"></div>
 
-  <main class="dash">
-    <section class="radio" aria-label="Release Tracker radio">
-      <span class="screw screw--tl" aria-hidden="true"></span>
-      <span class="screw screw--tr" aria-hidden="true"></span>
-      <span class="screw screw--bl" aria-hidden="true"></span>
-      <span class="screw screw--br" aria-hidden="true"></span>
+  <div class="app">
+    <header class="topbar">
+      <a class="logo" href="#/">
+        <svg class="logo__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M9 8v16l12-8z" fill="currentColor"/>
+          <path d="M23 8v16M3 16h6M21 16h8" stroke="currentColor" stroke-width="3"/>
+        </svg>
+        <span class="logo__words">
+          <span class="logo__name glitch" data-text="Release Radio">Release Radio</span>
+          <span class="logo__sub">Release tracker</span>
+        </span>
+      </a>
+      <p class="live"><span class="live__dot" aria-hidden="true"></span>Live <time id="clock">--:--:--</time></p>
+    </header>
 
-      <header class="radio__top">
-        <h1 class="brand">
-          <span class="brand__led" aria-hidden="true"></span>
-          <span class="brand__chrome">Release</span>
-          <span class="brand__neon">Tracker</span>
-        </h1>
-        <span class="vent-slots" aria-hidden="true"></span>
-        <p class="model" aria-hidden="true"><b>RT-88</b><span>Stereo · Seek · 6 presets</span></p>
-      </header>
-
-      <div class="side side--left" aria-hidden="true">
-        <span class="knob" style="--angle: -50deg"><span class="knob__ptr"></span></span>
-        <span class="silk">Vol · Pwr</span>
-        <span class="grille"></span>
+    <aside class="booth panel" aria-label="Your host, Rae Diode">
+      <button class="rae" id="rae" type="button" aria-label="Rae Diode, your host. Tap her for another line.">
+        <canvas id="rae-canvas" width="32" height="36"></canvas>
+      </button>
+      <div class="bubble">
+        <p class="bubble__name">Rae Diode <span>· your host</span></p>
+        <p class="bubble__text" id="rae-text"></p>
       </div>
+    </aside>
 
-      <div class="display">
-        <div class="display__glass">
-          <div class="display__status">
-            <span class="ind ind--on">FM</span>
-            <span class="ind ind--on">ST</span>
-            <span class="ind">LOC</span>
-            <time class="display__date" id="today-date"></time>
-            <time class="display__clock" id="clock">--:--</time>
-          </div>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
 
-          <div class="readout" aria-live="polite">
-            <p class="readout__label">Next drop <span class="readout__when" id="next-when"></span></p>
-            <p class="readout__title" id="next-title">Tuning…</p>
-            <p class="readout__meta">
-              <span id="next-artist"></span>
-              <span class="genre" id="next-genre"></span>
-              <span id="next-date"></span>
-            </p>
-          </div>
+  <div class="ticker" aria-hidden="true">
+    <span class="ticker__label">On air</span>
+    <div class="ticker__window"><div class="ticker__track" id="ticker-track"></div></div>
+  </div>
 
-          <!-- The tuning dial. Step 2 turns it into the timeline. -->
-          <div class="dial" aria-hidden="true">
-            <div class="dial__scale">
-              <span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="side side--right" aria-hidden="true">
-        <span class="knob" style="--angle: 35deg"><span class="knob__ptr"></span></span>
-        <span class="silk">Tune</span>
-        <span class="grille"></span>
-      </div>
-
-      <div class="presets" role="group" aria-label="Presets">
-        <button class="preset" type="button" data-preset="all" aria-pressed="true">
-          <span class="preset__num" aria-hidden="true">1</span>
-          <span class="preset__label">All</span>
-          <span class="preset__count"></span>
-          <span class="preset__led" aria-hidden="true"></span>
-        </button>
-        <button class="preset" type="button" data-preset="draft" aria-pressed="false">
-          <span class="preset__num" aria-hidden="true">2</span>
-          <span class="preset__label">Draft</span>
-          <span class="preset__count"></span>
-          <span class="preset__led" aria-hidden="true"></span>
-        </button>
-        <button class="preset" type="button" data-preset="review" aria-pressed="false">
-          <span class="preset__num" aria-hidden="true">3</span>
-          <span class="preset__label">In review</span>
-          <span class="preset__count"></span>
-          <span class="preset__led" aria-hidden="true"></span>
-        </button>
-        <button class="preset" type="button" data-preset="scheduled" aria-pressed="false">
-          <span class="preset__num" aria-hidden="true">4</span>
-          <span class="preset__label">Scheduled</span>
-          <span class="preset__count"></span>
-          <span class="preset__led" aria-hidden="true"></span>
-        </button>
-        <button class="preset" type="button" data-preset="released" aria-pressed="false">
-          <span class="preset__num" aria-hidden="true">5</span>
-          <span class="preset__label">Released</span>
-          <span class="preset__count"></span>
-          <span class="preset__led" aria-hidden="true"></span>
-        </button>
-        <button class="preset" type="button" data-preset="upcoming" aria-pressed="false">
-          <span class="preset__num" aria-hidden="true">6</span>
-          <span class="preset__label">Upcoming</span>
-          <span class="preset__count"></span>
-          <span class="preset__led" aria-hidden="true"></span>
-        </button>
-      </div>
-
-      <span class="vent" aria-hidden="true"></span>
-    </section>
-  </main>
-
-  <noscript><p class="noscript">This tracker needs JavaScript turned on.</p></noscript>
+  <noscript><p class="noscript">Release Radio needs JavaScript turned on.</p></noscript>
 </body>
 </html>

@@ -18,7 +18,7 @@ A cyberpunk radio for an AI film & music studio's releases. Each **station is a 
 
 ## Steps
 
-- [ ] **1. Cyberpunk radio home, Rae Diode and station pages** *(redo of step 1)*
+- [x] **1. Cyberpunk radio home, Rae Diode and station pages** *(redo of step 1)*
   - Cyberpunk look: dark city at night, neon yellow / cyan / pink, glitch headings, HUD panels. An animated pixel city skyline with rain behind the app.
   - **Rae Diode**, the pixel-art host, drawn in code: she bobs, blinks and talks (her mouth moves while her lines type out). Her lines use real data ("Next drop in 3 days…"). Tapping her makes her say something new.
   - **Tuner**: a frequency band with the 5 genre stations on it. The needle scans by itself, locks onto a station when you hover or focus it, and tapping a station plays a short static burst and opens its page.

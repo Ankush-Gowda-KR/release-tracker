@@ -101,13 +101,13 @@ const FX = (function () {
         for (let wx = x + 4; wx < x + w - 4; wx += 6) {
           if (random() > o.lit) continue;
           const tone = random();
-          g.fillStyle = tone < 0.5 ? 'rgba(255, 214, 140, 0.55)' : tone < 0.8 ? 'rgba(120, 220, 255, 0.5)' : withAlpha(accent, 0.6);
+          g.fillStyle = tone < 0.6 ? 'rgba(255, 210, 150, 0.55)' : tone < 0.85 ? 'rgba(190, 170, 255, 0.5)' : withAlpha(accent, 0.6);
           g.fillRect(wx, wy, 2, 2);
         }
       }
       if (random() < o.signs) {
         const vertical = random() < 0.6;
-        const colour = random() < 0.55 ? accent : random() < 0.5 ? '#00f0ff' : '#ff2a8a';
+        const colour = random() < 0.55 ? accent : random() < 0.5 ? '#9d8cff' : '#ffb547';
         const sign = vertical
           ? { x: x + 6 + random() * (w - 12), y: top + 10 + random() * h * 0.25, w: 3, h: 22 + random() * 40 }
           : { x: x + 6, y: top + 12 + random() * h * 0.2, w: Math.min(w - 12, 30 + random() * 50), h: 6 + random() * 8 };
@@ -183,7 +183,7 @@ const FX = (function () {
       drop.y += drop.speed;
       drop.x -= drop.speed * 0.22;
       if (drop.y > cssH + 30) Object.assign(drop, newDrop(false));
-      ctx.strokeStyle = `rgba(170, 215, 255, ${drop.alpha})`;
+      ctx.strokeStyle = `rgba(225, 215, 255, ${drop.alpha})`;
       ctx.beginPath();
       ctx.moveTo(drop.x, drop.y);
       ctx.lineTo(drop.x + drop.length * 0.22, drop.y - drop.length);

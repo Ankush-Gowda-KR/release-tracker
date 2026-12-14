@@ -78,58 +78,29 @@
 
   let artCount = 0; // gives each SVG gradient its own id
 
-  // Poster-style cover art. The seed picks one of five designs and its
-  // details, so each release always gets the same cover.
+  // Cover art: soft blurred light in the release's colours with one bold
+  // shape on top. The seed picks the colours, shape and layout, so each
+  // release always gets the same cover.
   function coverArt(seedText, colour, label) {
     const random = seededRandom(hashText(seedText));
     const id = 'art' + ++artCount;
-    const second = ['#00f0ff', '#ff2a8a', '#f3e600'][Math.floor(random() * 3)];
-    const design = Math.floor(random() * 5);
-    let shapes = '';
-
-    if (design === 0) { // rings around a point
-      const cx = 25 + random() * 50;
-      const cy = 25 + random() * 50;
-      for (let i = 0; i < 6; i++) {
-        shapes += `<circle cx="${cx}" cy="${cy}" r="${6 + i * 10}" fill="none" stroke="${i % 2 ? second : colour}" stroke-width="${i === 1 ? 3 : 0.8}" opacity="${1 - i * 0.12}"/>`;
-      }
-      shapes += `<line x1="0" y1="${20 + random() * 60}" x2="100" y2="${20 + random() * 60}" stroke="${second}" stroke-width=".6"/>`;
-    } else if (design === 1) { // a sun sliced by the horizon
-      shapes += `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${second}"/><stop offset="1" stop-color="${colour}"/></linearGradient></defs>`;
-      shapes += `<circle cx="50" cy="56" r="28" fill="url(#${id}s)"/>`;
-      for (let i = 0; i < 6; i++) shapes += `<rect x="18" y="${58 + i * 5}" width="64" height="${1 + i * 0.6}" fill="#0b0716"/>`;
-      for (let i = 0; i < 7; i++) shapes += `<line x1="50" y1="84" x2="${i * 16.6}" y2="100" stroke="${colour}" stroke-width=".5" opacity=".7"/>`;
-      shapes += `<line x1="0" y1="84" x2="100" y2="84" stroke="${colour}" stroke-width=".8"/>`;
-    } else if (design === 2) { // a grid tunnel
-      const vx = 30 + random() * 40;
-      for (let i = 0; i <= 10; i++) {
-        shapes += `<line x1="${vx}" y1="38" x2="${i * 10}" y2="100" stroke="${colour}" stroke-width=".5" opacity=".8"/>`;
-        shapes += `<line x1="${vx}" y1="38" x2="${i * 10}" y2="0" stroke="${second}" stroke-width=".35" opacity=".4"/>`;
-      }
-      for (let i = 1; i < 7; i++) {
-        const y = 38 + i * i * 1.6;
-        shapes += `<line x1="0" y1="${y}" x2="100" y2="${y}" stroke="${colour}" stroke-width=".5" opacity=".8"/>`;
-      }
-    } else if (design === 3) { // glass shards
-      for (let i = 0; i < 4; i++) {
-        const p = () => `${Math.round(random() * 100)},${Math.round(random() * 100)}`;
-        shapes += `<polygon points="${p()} ${p()} ${p()}" fill="${i % 2 ? second : colour}" opacity="${(0.25 + random() * 0.45).toFixed(2)}" stroke="${second}" stroke-width=".5"/>`;
-      }
-    } else { // a waveform
-      for (let i = 0; i < 25; i++) {
-        const h = 8 + random() * 52;
-        shapes += `<rect x="${(4 + i * 3.7).toFixed(1)}" y="${(50 - h / 2).toFixed(1)}" width="2" height="${h.toFixed(1)}" fill="${h > 46 ? second : colour}" opacity=".9"/>`;
-      }
-    }
+    const palette = [colour, '#ff4f8b', '#ffb547', '#9d8cff'].filter((c, i, all) => all.indexOf(c) === i);
+    const pick = () => palette[Math.floor(random() * palette.length)];
+    const blobs = [0, 1, 2].map((i) => `<circle cx="${(15 + random() * 70).toFixed(1)}" cy="${(15 + random() * 70).toFixed(1)}" r="${(26 + random() * 18).toFixed(1)}" fill="${i ? pick() : colour}" opacity="${(0.55 + random() * 0.35).toFixed(2)}"/>`).join('');
+    const design = Math.floor(random() * 4);
+    const ink = 'rgba(255,255,255,.9)';
+    let shape = '';
+    if (design === 0) shape = `<circle cx="50" cy="50" r="${(20 + random() * 10).toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${(3 + random() * 4).toFixed(1)}"/>`;
+    else if (design === 1) shape = `<path d="M22 72a28 28 0 0 1 56 0" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+    else if (design === 2) shape = [0, 1, 2].map((i) => `<rect x="${30 + i * 15}" y="${(28 + random() * 22).toFixed(1)}" width="9" height="${(22 + random() * 24).toFixed(1)}" rx="4.5" fill="${ink}"/>`).join('');
+    else shape = `<circle cx="${(35 + random() * 30).toFixed(1)}" cy="${(35 + random() * 30).toFixed(1)}" r="9" fill="${ink}"/>`;
 
     return `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#0b0716"/><stop offset="1" stop-color="${colour}" stop-opacity=".55"/>
-      </linearGradient></defs>
-      <rect width="100" height="100" fill="#0b0716"/>
-      <rect width="100" height="100" fill="url(#${id})"/>
-      ${shapes}
-      ${label ? `<text x="6" y="94" font-family="Share Tech Mono, monospace" font-size="6.5" fill="rgba(255,255,255,.75)">${esc(label)}</text>` : ''}
+      <defs><filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter></defs>
+      <rect width="100" height="100" fill="#120e1c"/>
+      <g filter="url(#${id})">${blobs}</g>
+      ${shape}
+      ${label ? `<text x="7" y="93" font-family="Manrope, sans-serif" font-weight="700" font-size="6.5" fill="rgba(255,255,255,.8)">${esc(label)}</text>` : ''}
     </svg>`;
   }
 
@@ -139,19 +110,16 @@
       <span class="art-label"><b>${esc(station.name)}</b><small>${station.freq}</small></span></span>`;
   }
 
-  // An artist's avatar: their initials with a glitchy colour split.
+  // An artist's avatar: their initials on a soft gradient.
   function avatar(artist, colour) {
     const initials = artist.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const id = 'art' + ++artCount;
     return `<svg class="art art--round" viewBox="0 0 100 100" aria-hidden="true">
-      <defs><radialGradient id="${id}" cx=".35" cy=".3" r=".9">
-        <stop offset="0" stop-color="${colour}" stop-opacity=".55"/><stop offset="1" stop-color="#0b0716"/>
-      </radialGradient></defs>
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${colour}"/><stop offset="1" stop-color="#2a1d45"/>
+      </linearGradient></defs>
       <rect width="100" height="100" fill="url(#${id})"/>
-      <circle cx="50" cy="50" r="44" fill="none" stroke="${colour}" stroke-width="1.5" opacity=".8"/>
-      <text x="47" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="38" fill="#00f0ff" opacity=".75">${esc(initials)}</text>
-      <text x="53" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="38" fill="#ff2a8a" opacity=".75">${esc(initials)}</text>
-      <text x="50" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="38" fill="#fff">${esc(initials)}</text>
+      <text x="50" y="62" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="32" fill="#fff">${esc(initials)}</text>
     </svg>`;
   }
 
@@ -288,8 +256,8 @@
 
       <section class="hero hero--landing" data-perch="floor" data-perch-phone data-perch-inset="58" style="--c:#ff2a8a">
         <div class="hero__body">
-          <p class="hud">CH-00 // live from the studio</p>
-          <h1 class="land-title glitch" data-text="Release Radio">Release Radio</h1>
+          <p class="hud">Live from the studio</p>
+          <h1 class="land-title">Release <span class="accent">Radio</span></h1>
           <p class="land-sub">Every song the studio is making, on one dial: ${STATIONS.length} stations, ${ARTISTS.length} artists, ${upcoming} releases on the way.</p>
           <a class="button" href="#/radio">Enter the radio</a>
         </div>
@@ -430,7 +398,7 @@
 
     view.innerHTML = `
       ${hero('#ff2a8a', `
-        <p class="hud">Radio // ${releases.length} releases on file</p>
+        <p class="hud">${releases.length} releases on file</p>
         <h1 class="hero__title glitch" data-text="${greeting()}">${greeting()}</h1>
         <p class="hero__meta">${upcoming.length} releases on the way${next ? ' · next drop ' + whenText(next.date) : ''}</p>`)}
       <div class="page">

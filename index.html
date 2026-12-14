@@ -14,6 +14,7 @@
   <script src="data.js" defer></script>
   <script src="mascot.js" defer></script>
   <script src="fx.js" defer></script>
+  <script src="audio.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -56,6 +57,20 @@
   <div class="ticker" aria-hidden="true">
     <span class="ticker__label">On air</span>
     <div class="ticker__window"><div class="ticker__track" id="ticker-track"></div></div>
+  </div>
+
+  <!-- Now playing: shows up when a preview plays -->
+  <div class="player" id="player" role="region" aria-label="Now playing" hidden>
+    <span class="player__art" id="player-art"></span>
+    <span class="player__info"><b id="player-title"></b><small id="player-sub"></small></span>
+    <button class="player__toggle" id="player-toggle" type="button" aria-label="Pause">
+      <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <canvas class="player__viz" id="player-viz" aria-hidden="true"></canvas>
+    <button class="player__close" id="player-close" type="button" aria-label="Stop and close the player">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
   </div>
 
   <!-- Rae Diode, the host. mascot.js moves her around the page. -->

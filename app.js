@@ -198,6 +198,16 @@
       </div>`;
   }
 
+  // A play button for an artist's or a station's preview.
+  function playButton(kind, id, label, text) {
+    return `
+      <button class="play" type="button" data-play="${kind}:${id}" aria-label="${esc(label)}" aria-pressed="false">
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        <span>${esc(text)}</span>
+      </button>`;
+  }
+
   function logoMark() {
     return `<svg class="logo__mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8v16l12-8z" fill="currentColor"/><path d="M23 8v16M3 16h6M21 16h8" stroke="currentColor" stroke-width="3"/></svg>`;
   }
@@ -237,6 +247,7 @@
 
     FX.attach(view.querySelector('.hero'), colour);
     FX.watchReveals(view);
+    markPlayButtons();
     Rae.enter(view.querySelectorAll('[data-perch]'));
     if (releaseId) highlight(releaseId);
   }
@@ -487,6 +498,7 @@
         </div>`, 'hero--media')}
       <div class="page" style="--c:${station.color}">
         <div class="actions reveal">
+          ${playButton('station', station.id, `Play the ${station.name} station`, 'Play station')}
           <a class="seek" href="#/station/${prev.id}" style="--c:${prev.color}"><small>◀ Seek · ${prev.freq}</small>${esc(prev.name)}</a>
           <span class="viz" aria-hidden="true">${bars(28)}</span>
           <a class="seek seek--next" href="#/station/${next.id}" style="--c:${next.color}"><small>${next.freq} · Seek ▶</small>${esc(next.name)}</a>
@@ -514,6 +526,7 @@
           <p class="hud">Artist · <a href="#/station/${station.id}">${esc(station.name)} ${station.freq}</a></p>
           <h1 class="hero__title glitch" data-text="${esc(artist.name)}">${esc(artist.name)}</h1>
           <p class="hero__meta">${esc(artist.bio)} · ${upcoming.length} coming · ${past.length} out</p>
+          <div class="hero__actions">${playButton('artist', artist.id, `Play a preview of ${artist.name}`, 'Play preview')}</div>
         </div>`, 'hero--media')}
       <div class="page" style="--c:${station.color}">
         <section class="list-section"><h2 class="shelf__title reveal">Coming up</h2>${trackTable(upcoming, `${artist.name}: coming up`, false)}</section>
@@ -659,6 +672,99 @@
 
   view.addEventListener('pointerover', reactTo);
   view.addEventListener('focusin', reactTo);
+
+  /* ---------- Listening (step 2) ---------- */
+
+  // What a play button plays: an artist's preview, or a station mix.
+  function trackFor(key) {
+    const [kind, id] = key.split(':');
+    if (kind === 'artist') {
+      const artist = artistById(id);
+      const station = stationById(artist.station);
+      return { id: key, title: artist.name, subtitle: `${station.name} ${station.freq} · preview`, style: station.id, seed: artist.id, colour: station.color, art: avatar(artist, station.color) };
+    }
+    const station = stationById(id);
+    return { id: key, title: `${station.name} ${station.freq}`, subtitle: 'Station mix · preview', style: station.id, seed: 'station-' + station.id, colour: station.color, art: stationArt(station) };
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-play]');
+    if (!button) return;
+    const key = button.dataset.play;
+    if (Player.current && Player.current.id === key) Player.toggle();
+    else Player.play(trackFor(key));
+  });
+
+  byId('player-toggle').addEventListener('click', () => Player.toggle());
+  byId('player-close').addEventListener('click', () => Player.stop());
+
+  // Keeps the bar, the play buttons and Rae in step with the player.
+  function showPlayer({ track, playing, bpm }) {
+    const bar = byId('player');
+    bar.hidden = !track;
+    document.body.classList.toggle('has-player', Boolean(track));
+    if (track) {
+      bar.style.setProperty('--c', track.colour);
+      byId('player-art').innerHTML = track.art;
+      byId('player-title').textContent = track.title;
+      byId('player-sub').textContent = track.subtitle;
+      byId('player-toggle').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+      bar.classList.toggle('is-playing', playing);
+    }
+    markPlayButtons();
+    Rae.dance(playing, bpm);
+    if (playing && track && track.id !== lastAnnounced) {
+      lastAnnounced = track.id;
+      Rae.say(`Now playing: ${track.title}. ${bpm} BPM, I can't stand still.`);
+    }
+    if (!playing) lastAnnounced = '';
+  }
+  let lastAnnounced = '';
+
+  function markPlayButtons() {
+    view.querySelectorAll('[data-play]').forEach((button) => {
+      const on = Boolean(Player.playing && Player.current && Player.current.id === button.dataset.play);
+      button.setAttribute('aria-pressed', String(on));
+      button.querySelector('span').textContent = on ? 'Pause' : button.dataset.play.startsWith('artist') ? 'Play preview' : 'Play station';
+    });
+  }
+
+  Player.onChange(showPlayer);
+
+  // The visualizer in the bar, and the station's bars on its page, follow
+  // the real sound while something plays.
+  (function visualize() {
+    requestAnimationFrame(visualize);
+    if (!Player.playing) return;
+    const levels = Player.levels();
+    if (!levels) return;
+    const canvas = byId('player-viz');
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const scale = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(width * scale)) {
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+    }
+    const g = canvas.getContext('2d');
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.clearRect(0, 0, width, height);
+    g.fillStyle = Player.current ? Player.current.colour : '#ff4f8b';
+    const count = 24;
+    const gap = 2;
+    const barWidth = (width - gap * (count - 1)) / count;
+    for (let i = 0; i < count; i++) {
+      const h = Math.max(2, (levels[i] / 255) * height);
+      g.fillRect(i * (barWidth + gap), height - h, barWidth, h);
+    }
+    const viz = view.querySelector('.viz');
+    if (viz && Player.current && Player.current.style === (view.querySelector('[data-play^="station:"]') || {}).dataset?.play?.split(':')[1]) {
+      viz.classList.add('is-live');
+      viz.querySelectorAll('i').forEach((bar, i) => {
+        bar.style.transform = `scaleY(${Math.max(0.08, levels[i % 32] / 255).toFixed(2)})`;
+      });
+    }
+  })();
 
   /* ---------- The tuner ---------- */
 

@@ -30,7 +30,7 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
   - **Music only, 8 stations:** Pop, Hip-Hop, Rap, R&B, Rock, EDM, Latin, Lo-Fi; 24 artists; 56 releases across all 4 statuses (`Draft`, `In Review`, `Scheduled`, `Released`), dated from today. Formats: Single, EP, Album, Remix, Live.
   - Every control works; `prefers-reduced-motion: reduce` turns the motion off (the tumbling pages become a plain list).
 
-- [ ] **2. Listening**
+- [x] **2. Listening**
   - **Listen:** a preview for each artist, generated in the browser with Web Audio in their genre's style. Play buttons on artist and station pages, and a now-playing bar at the bottom (play / pause, a live visualizer).
   - Rae dances to the beat while music plays.
 

@@ -18,19 +18,17 @@ A cyberpunk radio for an AI film & music studio's releases. Each **station is a 
 
 ## Steps
 
-- [x] **1. Cyberpunk radio home, Rae Diode and station pages** *(redo of step 1)*
-  - Cyberpunk look: dark city at night, neon yellow / cyan / pink, glitch headings, HUD panels. An animated pixel city skyline with rain behind the app.
-  - **Rae Diode**, the pixel-art host, drawn in code: she bobs, blinks and talks (her mouth moves while her lines type out). Her lines use real data ("Next drop in 3 days…"). Tapping her makes her say something new.
-  - **Tuner**: a frequency band with the 5 genre stations on it. The needle scans by itself, locks onto a station when you hover or focus it, and tapping a station plays a short static burst and opens its page.
-  - **Station cards** with frequency, name, genre, live equalizer bars, and how many artists and upcoming releases each has.
-  - **Next drop** countdown (days, hours, minutes, seconds, ticking live) and a scrolling **on-air ticker** of releases.
-  - **Station page** (`#/station/<id>`): the station's colour, frequency and visualizer, its artists (3 each), and its schedule (upcoming first, then past, with a status on each).
-  - Demo data: 5 stations, 15 artists, ~38 releases across all 4 statuses (`Draft`, `In Review`, `Scheduled`, `Released`), with dates counted from today.
+- [ ] **1. Release Radio: Spotify-inspired layout, full-body Rae Diode, station and artist pages** *(second redo of step 1, Ankush's call: a cute full-body mascot who moves around the page, and ideas from Spotify's UI)*
+  - **Layout ideas from Spotify, in our own cyberpunk style:** a sidebar listing the stations (desktop), big gradient page headers with huge titles, shelves of cards, numbered track lists, and a bar along the bottom. No Spotify logo, green, fonts, icons or wording.
+  - **Rae Diode**, an original, cute, full-body pixel character built in code from parts (head, body, arms, legs), dressed for a cyberpunk party: holographic cropped jacket, neon skirt, glowing platform boots, futuristic light-band headphones. She bops to a beat, walks and jumps along the page's panels, runs to whatever you hover and points at it, cheers when you tune in, follows you as you scroll, and talks with lines built from live data. Tap her for a new line.
+  - **Home:** a greeting header with the animated pixel city, quick station tiles, the next-drop countdown, the scanning tuner, and shelves (coming up, fresh drops, artists).
+  - **Station page** (`#/station/<id>`): station art and colour, its artists, and upcoming and past releases as numbered track lists with statuses; seek to the next station.
+  - **Artist page** (`#/artist/<id>`): avatar, bio, station, and their upcoming and past releases. A release card opens its artist page with that release highlighted.
+  - Every control works, and `prefers-reduced-motion: reduce` turns the animation off. Demo data: 5 stations, 15 artists, 38 releases across all 4 statuses (`Draft`, `In Review`, `Scheduled`, `Released`), dated from today.
 
-- [ ] **2. Artist pages + listening**
-  - Artist page (`#/artist/<id>`): pixel avatar, bio, station, and their releases split into Upcoming and Past, with statuses.
-  - **Listen**: a preview for each artist, generated in the browser with Web Audio in their genre's style (play / pause, a live visualizer). Rae reacts while music plays.
-  - Artist cards on station pages open the artist page.
+- [ ] **2. Listening**
+  - **Listen:** a preview for each artist, generated in the browser with Web Audio in their genre's style. Play buttons on artist and station pages, and a now-playing bar at the bottom (play / pause, a live visualizer).
+  - Rae dances to the beat while music plays.
 
 - [ ] **3. Release schedule (the tracker view), status pipeline, filters & search**
   - One page listing every release: title, artist, station/genre, format, date, status (**`Draft` → `In Review` → `Scheduled` → `Released`**), split into Upcoming and Past.

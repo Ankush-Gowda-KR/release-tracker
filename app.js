@@ -11,7 +11,7 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const canHover = window.matchMedia('(hover: hover)'); // false on phones
   let today = startOfDay(new Date());
-  const releases = buildDemoReleases(today); // step 4 swaps this for api.js
+  let releases = []; // loaded from api.js when the app starts
 
   const view = document.getElementById('view');
   const byId = (id) => document.getElementById(id);
@@ -229,6 +229,16 @@
       leavePage = landingPage();
     } else if (page === 'radio') {
       leavePage = radioPage();
+    } else if (page === 'login') {
+      loginPage();
+    } else if (page === 'me') {
+      const me = api.currentUser();
+      if (!me) {
+        location.replace('#/login'); // log in first
+        return;
+      }
+      colour = stationById(artistById(me.artist).station).color;
+      mePage(me);
     } else if (page === 'station' && stationById(id)) {
       colour = stationById(id).color;
       stationPage(stationById(id));
@@ -248,6 +258,7 @@
     FX.attach(view.querySelector('.hero'), colour);
     FX.watchReveals(view);
     markPlayButtons();
+    renderAuth();
     Rae.enter(view.querySelectorAll('[data-perch]'));
     if (releaseId) highlight(releaseId);
   }
@@ -262,7 +273,7 @@
     view.innerHTML = `
       <header class="land-bar">
         <a class="logo" href="#/">${logoMark()}<span class="logo__words"><span class="logo__name">Release Radio</span><span class="logo__sub">Release tracker</span></span></a>
-        <a class="button button--ghost" href="#/radio">Enter</a>
+        <span class="land-bar__actions"><span class="auth-slot"></span><a class="button button--ghost" href="#/radio">Enter</a></span>
       </header>
 
       <section class="hero hero--landing" data-perch="floor" data-perch-phone data-perch-inset="58" style="--c:#ff2a8a">
@@ -579,6 +590,168 @@
       else link.removeAttribute('aria-current');
     });
   }
+
+  /* ---------- Accounts (step 4) ---------- */
+
+  function loginPage() {
+    document.title = 'Log in · Release Radio';
+    const options = STATIONS.map((s) => `<option value="${s.id}">${esc(s.name)} · ${s.freq}</option>`).join('');
+    const demos = api.demoUsers.map((demo) => {
+      const artist = artistById(demo.artist);
+      const station = stationById(artist.station);
+      return `
+        <button class="demo__btn" type="button" data-demo="${demo.email}" style="--c:${station.color}">
+          ${avatar(artist, station.color)}
+          <span><b>${esc(artist.name)}</b><small>${esc(station.name)} · log in with one tap</small></span>
+        </button>`;
+    }).join('');
+
+    view.innerHTML = `
+      ${hero('#ff4f8b', `
+        <p class="hud">Artists' area</p>
+        <h1 class="hero__title glitch">Log in</h1>
+        <p class="hero__meta">Track your own releases. Accounts are a demo: they live only in this browser.</p>`)}
+      <div class="page">
+        ${api.canHash ? '' : `<p class="notice">Logins need a secure page, so they don't work over plain http on your Wi-Fi. Open the https link (or localhost) to log in.</p>`}
+        <section class="auth panel reveal">
+          <div class="auth__tabs" role="tablist" aria-label="Log in or sign up">
+            <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="login-form">Log in</button>
+            <button type="button" role="tab" id="tab-signup" aria-selected="false" aria-controls="signup-form">Sign up</button>
+          </div>
+          <form class="auth__form" id="login-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+            <label>Email <input name="email" type="email" autocomplete="username" required></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+            <p class="auth__error" role="alert"></p>
+            <button class="button" type="submit">Log in</button>
+          </form>
+          <form class="auth__form" id="signup-form" role="tabpanel" aria-labelledby="tab-signup" hidden novalidate>
+            <label>Artist name <input name="name" autocomplete="nickname" required></label>
+            <label>Email <input name="email" type="email" autocomplete="email" required></label>
+            <label>Password <span class="auth__hint">8+ characters</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Your station <select name="station">${options}</select></label>
+            <p class="auth__error" role="alert"></p>
+            <button class="button" type="submit">Create account</button>
+          </form>
+        </section>
+        <section class="reveal">
+          <h2 class="shelf__title">Try a demo profile</h2>
+          <div class="demo">${demos}</div>
+        </section>
+      </div>`;
+    Rae.setLines(() => ['Log in to track your own releases.', "No account? Tap a demo profile and you're in."]);
+  }
+
+  // A logged-in artist's own releases.
+  function mePage(me) {
+    const artist = artistById(me.artist);
+    const station = stationById(artist.station);
+    const list = releasesBy(artist.id);
+    const upcoming = list.filter(isUpcoming).sort(soonestFirst);
+    const past = list.filter((r) => !isUpcoming(r)).sort(latestFirst);
+    document.title = 'My releases · Release Radio';
+
+    view.innerHTML = `
+      ${hero(station.color, `
+        <span class="hero__art hero__art--round">${avatar(artist, station.color)}</span>
+        <div class="hero__text">
+          <p class="hud">Logged in · ${esc(me.email)}</p>
+          <h1 class="hero__title glitch">My releases</h1>
+          <p class="hero__meta">${esc(artist.name)} · ${esc(station.name)} ${station.freq} · ${upcoming.length} coming · ${past.length} out</p>
+          <div class="hero__actions">
+            ${playButton('artist', artist.id, `Play a preview of ${artist.name}`, 'Play preview')}
+            <a class="button button--ghost" href="#/artist/${artist.id}">My public page</a>
+          </div>
+        </div>`, 'hero--media')}
+      <div class="page" style="--c:${station.color}">
+        <section class="list-section"><h2 class="shelf__title reveal">Coming up</h2>${trackTable(upcoming, 'Your upcoming releases', false)}</section>
+        <section class="list-section"><h2 class="shelf__title reveal">Already out</h2>${trackTable(past, 'Your past releases', false)}</section>
+      </div>`;
+
+    const next = upcoming[0];
+    Rae.setLines(() => [
+      `Welcome back, ${artist.name}! ${plural(upcoming.length, 'release')} on the way.`,
+      next ? `Your next drop: ${next.title}, ${whenText(next.date)}.` : 'Nothing scheduled yet.',
+      `You're on ${station.name} ${station.freq}.`,
+    ]);
+  }
+
+  // The "Log in" button, or who's logged in, in the sidebar and top bars.
+  function renderAuth() {
+    const me = api.currentUser();
+    document.querySelectorAll('.auth-slot').forEach((slot) => {
+      if (!me) {
+        slot.innerHTML = `<a class="auth-link" href="#/login">Log in</a>`;
+        return;
+      }
+      const artist = artistById(me.artist);
+      const station = stationById(artist.station);
+      slot.innerHTML = `
+        <a class="auth-chip" href="#/me" aria-label="My releases, logged in as ${esc(me.name)}">${avatar(artist, station.color)}<span>${esc(me.name)}</span></a>
+        <button class="auth-out" type="button" data-logout>Log out</button>`;
+    });
+  }
+
+  function afterLogin(me, isNew) {
+    renderAuth();
+    Rae.cheer(isNew ? `Welcome to the radio, ${me.name}!` : `Welcome back, ${me.name}!`);
+    location.hash = '#/me';
+  }
+
+  // Runs a login or sign-up, with a busy button and an inline error.
+  async function attempt(form, action) {
+    const button = form.querySelector('[type="submit"]') || form;
+    const error = form.querySelector('.auth__error');
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'One moment…';
+    if (error) error.textContent = '';
+    try {
+      await action();
+    } catch (problem) {
+      if (error) error.textContent = problem.message;
+      else Rae.say(problem.message);
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (form.id === 'login-form') {
+      event.preventDefault();
+      attempt(form, async () => afterLogin(await api.logIn(form.email.value, form.password.value), false));
+    } else if (form.id === 'signup-form') {
+      event.preventDefault();
+      attempt(form, async () => afterLogin(await api.signUp({
+        name: form.name.value, email: form.email.value, password: form.password.value, station: form.station.value,
+      }), true));
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    const tab = event.target.closest('[role="tab"][aria-controls]');
+    if (tab) {
+      tab.parentElement.querySelectorAll('[role="tab"]').forEach((other) => {
+        const on = other === tab;
+        other.setAttribute('aria-selected', String(on));
+        byId(other.getAttribute('aria-controls')).hidden = !on;
+      });
+      return;
+    }
+    const demo = event.target.closest('[data-demo]');
+    if (demo) {
+      const account = api.demoUsers.find((d) => d.email === demo.dataset.demo);
+      attempt(demo, async () => afterLogin(await api.logIn(account.email, account.password), false));
+      return;
+    }
+    if (event.target.closest('[data-logout]')) {
+      api.logOut().then(() => {
+        renderAuth();
+        Rae.say('Logged out. Come back soon!');
+        if (location.hash === '#/me') location.hash = '#/radio';
+      });
+    }
+  });
 
   /* ---------- Rae's lines, built from the live data ---------- */
 
@@ -923,10 +1096,15 @@
   // Each page starts at the top; don't let a reload jump back down the page.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   Rae.init(byId('rae'));
-  renderSidebar();
-  renderTicker();
-  route();
-  everySecond();
-  setInterval(everySecond, 1000);
-  window.addEventListener('hashchange', route);
+  api.loadArtists();
+  api.init(); // creates the demo accounts in the background
+  api.getReleases(today).then((list) => {
+    releases = list;
+    renderSidebar();
+    renderTicker();
+    route();
+    everySecond();
+    setInterval(everySecond, 1000);
+    window.addEventListener('hashchange', route);
+  });
 })();

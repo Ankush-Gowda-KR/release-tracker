@@ -39,7 +39,7 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
   - A quick control to advance a release's status (updates the schedule, station pages and Rae's lines).
   - Filters: status, station, Upcoming / Past, plus a text **search** (title, artist, genre).
 
-- [ ] **4. Placeholder accounts & fake backend API (`api.js`)**
+- [x] **4. Placeholder accounts & fake backend API (`api.js`)**
   - Create a small fake backend module (`api.js`) exposing `signUp`, `logIn`, `logOut`, and `getReleases` (plus helpers to save a user's releases) backed by `localStorage`, structured so it can be swapped for a real server later.
   - Hash passwords before saving (using Web Crypto `crypto.subtle.digest` with SHA-256 + per-user salt — **never** store plain-text passwords) and reject wrong passwords on login with a clear inline error.
   - Seed **4 demo profiles**, one per artist already in the data (made-up names only):

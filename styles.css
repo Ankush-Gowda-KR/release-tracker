@@ -1267,6 +1267,142 @@ body.is-landing .view {
   color: var(--dim);
 }
 
+/* ---------- Accounts: the login slot, login page and demo profiles ---------- */
+
+.auth-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.side .auth-slot { margin-top: auto; padding: 12px 4px 0; }
+.side .live { margin-top: 0; }
+
+.auth-link,
+.auth-chip,
+.auth-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.auth-chip { padding: 0 14px 0 6px; max-width: 100%; }
+.auth-chip .art { flex: none; width: 32px; height: 32px; border-radius: 50%; }
+.auth-chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.auth-out { color: var(--muted); background: transparent; box-shadow: none; padding: 0 10px; }
+.auth-link:hover, .auth-chip:hover { background: rgba(255, 255, 255, .14); }
+.auth-out:hover { color: var(--ink); }
+
+.land-bar__actions { display: flex; align-items: center; gap: 8px; }
+
+.notice {
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: #ffd9a0;
+  background: rgba(255, 181, 71, .12);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, .3);
+}
+
+.auth { display: grid; gap: 18px; max-width: 480px; }
+
+.auth__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .35);
+}
+
+.auth__tabs button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.auth__tabs [aria-selected="true"] { color: #1a0a12; background: var(--grad); }
+
+.auth__form { display: grid; gap: 14px; }
+.auth__form[hidden] { display: none; }
+
+.auth__form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.auth__hint { justify-self: end; margin-top: -22px; font-weight: 600; color: var(--dim); }
+
+.auth__form input,
+.auth__form select {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px; /* 16px stops phones zooming in on focus */
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(0, 0, 0, .35);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.auth__form input:focus,
+.auth__form select:focus { outline: 2px solid var(--coral); outline-offset: 1px; }
+
+.auth__error { min-height: 1.4em; font-size: 14px; font-weight: 700; color: var(--coral); }
+.auth__form .button { justify-self: start; }
+
+.demo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+
+.demo__btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px 10px 10px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.demo__btn:hover { background: var(--glass-strong); transform: translateY(-2px); }
+.demo__btn:disabled { opacity: .6; cursor: progress; }
+.demo__btn .art { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+.demo__btn span { display: grid; min-width: 0; }
+.demo__btn b { font-weight: 800; }
+.demo__btn small { font-size: 12px; color: var(--muted); }
+
 /* ---------- Listening: play buttons and the now-playing bar ---------- */
 
 .hero__actions { margin-top: 18px; }
@@ -1504,6 +1640,7 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
     box-shadow: inset 0 0 0 1px var(--line);
   }
   .topbar .live { margin: 0; padding: 0; }
+  .topbar .auth-slot { margin-left: auto; }
   .view { min-height: 0; }
   .tuner__track { min-width: 620px; } /* swipe the dial on small screens */
 }
@@ -1587,6 +1724,12 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   .genre-page__artists { gap: 6px 14px; margin: 12px 0 10px; }
   .genre-page__artists .art { width: 26px; height: 26px; }
   .genre-page__next { margin-bottom: 14px; }
+}
+
+@media (max-width: 480px) {
+  .topbar .live { display: none; } /* room for the login button */
+  .auth-chip span, .land-bar .auth-out { display: none; }
+  .auth-chip { padding: 0 6px; }
 }
 
 @media (max-width: 380px) {

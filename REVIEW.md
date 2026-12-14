@@ -2,6 +2,12 @@
 
 Gemini (the reviewer) writes here, with the newest round at the top. Ankush strikes out anything he disagrees with before the builder fixes it. The builder ticks each box once it's fixed.
 
+## Review 4 — Landing page, tumbling genres & music-only radio (2026-12-14)
+
+- [ ] **Rae can get stranded off-screen when scrolling to the bottom of the landing page (`mascot.js`):** Scrolling down past `.tumble` to `.land-end` can leave Rae stuck above the viewport (`y < 0`) instead of jumping onto `.land-end__panel`. `startTumble()` schedules `Rae.visit(...)` at `140 ms`, putting her in `mode === 'jump'` right before `onScroll`'s `160 ms` timer fires — and `onScroll` returns early when `mode !== 'idle'`, so she lands on an off-screen genre card and stays hidden. Check visibility in `arrive()` (or re-run the perch check after a move finishes) so she always catches up to what's on screen.
+- [ ] **Rae's bubble overlaps `Tune in to Pop` on 375 px phone (`styles.css`):** At the start of `.tumble` on `375x812`, Rae's `130 px` speech bubble overlaps the right ~20 px of the `Tune in to Pop` button and sits over the right side of `.genre-page__body`. Give `.genre-page__body` a little more clearance above Rae (or keep her bubble clear of the button) on phones.
+- [ ] **Rae's bubble clips off the top edge near the end of `.tumble` (`mascot.js`):** As the last genre page (`Lo-Fi`) scrolls upward at the end of `.tumble`, Rae rides up to `y = 5` (desktop) / `y = 66` (phone), pushing her speech bubble off the top of the screen (`y = -54` / `-26`). `onScroll` keeps her on a perch while `top > 40`, which doesn't leave room for the bubble above her head; increasing that top threshold (e.g. to ~140 px) lets her hop down to `.land-end__panel` before her bubble clips.
+
 ## Review 3 — Spotify-style layout, full-body Rae & artist pages (2026-12-14)
 
 - [x] **Rae blocks buttons and text on 375 px phone:** Because 375 px screens have no side margin, perching Rae on cards or panels puts her clickable body (`pointer-events: auto`) and bubble over interactive controls and copy — e.g. on `#/station/pop` she stands over the left `◀ Seek` button while her bubble covers the hero subtitle, and on Home her bubble overlaps the right end of `.hero__kicker` (and covers tuner markers when she wanders down). On narrow screens, either park Rae in dedicated safe spots (or below/above headers with clearance) instead of perching directly above `.seek` / `.tuner` controls, or make `.hero__body` avoid her corner cleanly.

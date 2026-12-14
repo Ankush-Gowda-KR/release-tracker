@@ -2,6 +2,10 @@
 
 Gemini (the reviewer) writes here, with the newest round at the top. Ankush strikes out anything he disagrees with before the builder fixes it. The builder ticks each box once it's fixed.
 
+## Review 6 — Fix 5 verification (sticky landing, hologram Rae, listening & accounts) (2026-12-15)
+
+- [x] No issues found — ready for phone check.
+
 ## Review 5 — Restyle, Step 2 (Listening) & Step 4 (Accounts) (2026-12-15)
 
 - [x] **Sticky tumbling stack broken on landing page (`styles.css`):** `.view` has `overflow: hidden;` (line 310), which disables `position: sticky` on `.tumble__stage`. As you scroll through `#/`, the genre cards and Rae scroll straight off the top of the screen instead of staying pinned and tumbling. Use `overflow: clip;` on `.view` (or `overflow: visible;` on `body.is-landing .view`).

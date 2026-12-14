@@ -18,7 +18,7 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
 
 ## Steps
 
-- [ ] **1. Landing page, less arcade / more cyberpunk, music-only stations** *(third redo of step 1, Ankush's call)*
+- [x] **1. Landing page, less arcade / more cyberpunk, music-only stations** *(third redo of step 1, Ankush's call)*
   - **Landing page** (`#/`), the dynamic one: a full-screen intro over a neon city, then the 8 genres as a stack of pages that **tumble away as you scroll** (a tuner readout moves with your scroll; Rae hops onto each new page), then an "Enter the radio" ending with the next-drop countdown. A button to skip straight in is always visible.
   - **Less arcade, more cyberpunk:**
     - a sharp neon city (glowing signs, fog, long rain streaks) instead of chunky pixels

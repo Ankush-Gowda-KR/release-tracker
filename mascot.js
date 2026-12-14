@@ -255,21 +255,43 @@ const Rae = (function () {
     return grid;
   }
 
-  function paint(context, grid, light) {
-    context.clearRect(0, 0, W, H);
+  // Rae is a hologram: every colour leans a little cyan.
+  function mix(hex, toward, amount) {
+    const a = parseInt(hex.slice(1), 16);
+    const b = parseInt(toward.slice(1), 16);
+    const channel = (shift) => Math.round(((a >> shift) & 255) * (1 - amount) + ((b >> shift) & 255) * amount);
+    return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+  }
+  const HOLO = {};
+  for (const letter in PALETTE) HOLO[letter] = mix(PALETTE[letter], '#7ff9ff', 0.16);
+
+  // Each sprite pixel is drawn as an s×s block of screen pixels. The bottom
+  // row of every block is dimmer, which makes thin hologram scanlines. A
+  // glitch slides a band of rows sideways for a moment.
+  function paint(context, grid, light, s, glitch) {
+    const line = Math.max(1, Math.round(s / 3));
+    context.clearRect(0, 0, W * s, H * s);
     for (let y = 0; y < H; y++) {
+      const shift = glitch && y >= glitch.from && y < glitch.to ? glitch.by * s : 0;
       for (let x = 0; x < W; x++) {
         const letter = grid[y][x];
         if (letter === '.') continue;
-        context.fillStyle = letter === 'L' ? light : PALETTE[letter];
-        context.fillRect(x, y, 1, 1);
+        context.fillStyle = letter === 'L' ? light : HOLO[letter];
+        context.globalAlpha = 1;
+        context.fillRect(x * s + shift, y * s, s, s - line);
+        context.globalAlpha = 0.45;
+        context.fillRect(x * s + shift, y * s + s - line, s, line);
       }
     }
+    context.globalAlpha = 1;
   }
 
-  // Draws one pose onto any 34×52 canvas (handy for the intro later).
+  // Draws one pose onto a canvas, at s screen pixels per sprite pixel.
   function renderPose(targetCanvas, poseName, options = {}) {
-    paint(targetCanvas.getContext('2d'), compose(poseName, Boolean(options.eyesShut), options.mouth || ''), LIGHTS[0]);
+    const s = options.scale || 1;
+    targetCanvas.width = W * s;
+    targetCanvas.height = H * s;
+    paint(targetCanvas.getContext('2d'), compose(poseName, Boolean(options.eyesShut), options.mouth || ''), LIGHTS[0], s);
   }
 
   /* ---------- State ---------- */
@@ -295,12 +317,20 @@ const Rae = (function () {
   let talking = false;
   let mouthOpen = false;
   let light = 0;
+  let glitch = null;         // { from, to, by, until } while a glitch is showing
+  let pixel = 1;             // screen pixels per sprite pixel
   let drawnKey = '';
 
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
+  // Her on-screen size comes from CSS; the canvas is drawn at the screen's
+  // real pixel density so the scanlines stay crisp.
   function measure() {
     size = { w: canvas.offsetWidth, h: canvas.offsetHeight };
+    pixel = Math.max(1, Math.round((size.w / W) * (window.devicePixelRatio || 1)));
+    canvas.width = W * pixel;
+    canvas.height = H * pixel;
+    drawnKey = '';
   }
 
   // Where her top-left corner goes to stand on a perch, in page coordinates.
@@ -309,7 +339,8 @@ const Rae = (function () {
     const r = target.el.getBoundingClientRect();
     if (!r.width) return null;
     const pageWidth = document.documentElement.clientWidth;
-    const edgeY = target.edge === 'floor' ? r.bottom - 6 : r.top + 2;
+    // data-perch-inset lifts her off a floor (e.g. above the bar at the bottom).
+    const edgeY = target.edge === 'floor' ? r.bottom - (Number(target.el.dataset.perchInset) || 6) : r.top + 2;
     return {
       x: clamp(r.left + window.scrollX + target.fx * r.width - size.w / 2, 0, pageWidth - size.w),
       y: edgeY + window.scrollY - size.h,
@@ -425,11 +456,16 @@ const Rae = (function () {
   function draw(now) {
     const pose = poseAt(now);
     const mouth = talking && mouthOpen ? 'open' : '';
-    const key = pose + eyesShut + mouth + light + facing;
+    if (glitch && now > glitch.until) glitch = null;
+    if (!glitch && !reduceMotion.matches && Math.random() < 0.004) { // now and then
+      const from = Math.floor(Math.random() * (H - 8));
+      glitch = { from, to: from + 2 + Math.floor(Math.random() * 6), by: Math.random() < 0.5 ? -1 : 1, until: now + 90 };
+    }
+    const key = pose + eyesShut + mouth + light + facing + (glitch ? glitch.from : '');
     if (key === drawnKey) return;
     drawnKey = key;
     canvas.style.transform = facing < 0 ? 'scaleX(-1)' : 'none';
-    paint(ctx, compose(pose, eyesShut, mouth), LIGHTS[light]);
+    paint(ctx, compose(pose, eyesShut, mouth), LIGHTS[light], pixel, glitch);
   }
 
   // Every 9 to 15 quiet seconds she wanders: along her perch or to another one.

@@ -1,8 +1,10 @@
 /* app.js: Release Radio. Reads the page from the address and draws it:
-   #/ is home, #/station/<id> a station, #/artist/<id> an artist, and
-   #/artist/<id>/<release id> the artist with one release highlighted.
-   It also runs the live parts (clock, tuner, countdown, ticker) and tells
-   Rae what to do on each page. */
+     #/                        the landing page (genres tumble as you scroll)
+     #/radio                   the radio dashboard
+     #/station/<id>            a station (genre)
+     #/artist/<id>[/<release>] an artist, optionally with one release highlighted
+   It also runs the live parts (clock, tuner, countdown, ticker, the tumbling
+   pages) and tells Rae what to do on each page. */
 (function () {
   'use strict';
 
@@ -13,6 +15,7 @@
 
   const view = document.getElementById('view');
   const byId = (id) => document.getElementById(id);
+  const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
   /* ---------- Helpers ---------- */
 
@@ -34,6 +37,7 @@
   const nextDrop = (list) => list.filter(isUpcoming).sort(soonestFirst)[0];
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
   const tone = (status) => 'tone--' + status.toLowerCase().replace(' ', '-');
+  const two = (n) => String(n).padStart(2, '0');
 
   // "Thu 17 Dec"
   function formatDate(isoDate) {
@@ -58,7 +62,7 @@
 
   // Position on the tuner (0–100 %) for a frequency, and back.
   const LOW = 86.9;
-  const HIGH = 109.1;
+  const HIGH = 107.1;
   const freqToX = (freq) => ((freq - LOW) / (HIGH - LOW)) * 100;
   const xToFreq = (x) => LOW + (x / 100) * (HIGH - LOW);
 
@@ -70,63 +74,96 @@
     return html;
   }
 
-  /* ---------- Generated artwork (no image files) ---------- */
+  /* ---------- Generated artwork (SVG, no image files) ---------- */
 
   let artCount = 0; // gives each SVG gradient its own id
 
-  // A mirrored pixel pattern made from some text, the same every visit.
-  function pixelPattern(seedText, size, density) {
+  // Poster-style cover art. The seed picks one of five designs and its
+  // details, so each release always gets the same cover.
+  function coverArt(seedText, colour, label) {
     const random = seededRandom(hashText(seedText));
-    const half = Math.ceil(size / 2);
-    let cells = '';
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < half; x++) {
-        if (random() > density) continue;
-        cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
-        if (x !== size - 1 - x) cells += `<rect x="${size - 1 - x}" y="${y}" width="1" height="1"/>`;
+    const id = 'art' + ++artCount;
+    const second = ['#00f0ff', '#ff2a8a', '#f3e600'][Math.floor(random() * 3)];
+    const design = Math.floor(random() * 5);
+    let shapes = '';
+
+    if (design === 0) { // rings around a point
+      const cx = 25 + random() * 50;
+      const cy = 25 + random() * 50;
+      for (let i = 0; i < 6; i++) {
+        shapes += `<circle cx="${cx}" cy="${cy}" r="${6 + i * 10}" fill="none" stroke="${i % 2 ? second : colour}" stroke-width="${i === 1 ? 3 : 0.8}" opacity="${1 - i * 0.12}"/>`;
+      }
+      shapes += `<line x1="0" y1="${20 + random() * 60}" x2="100" y2="${20 + random() * 60}" stroke="${second}" stroke-width=".6"/>`;
+    } else if (design === 1) { // a sun sliced by the horizon
+      shapes += `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${second}"/><stop offset="1" stop-color="${colour}"/></linearGradient></defs>`;
+      shapes += `<circle cx="50" cy="56" r="28" fill="url(#${id}s)"/>`;
+      for (let i = 0; i < 6; i++) shapes += `<rect x="18" y="${58 + i * 5}" width="64" height="${1 + i * 0.6}" fill="#0b0716"/>`;
+      for (let i = 0; i < 7; i++) shapes += `<line x1="50" y1="84" x2="${i * 16.6}" y2="100" stroke="${colour}" stroke-width=".5" opacity=".7"/>`;
+      shapes += `<line x1="0" y1="84" x2="100" y2="84" stroke="${colour}" stroke-width=".8"/>`;
+    } else if (design === 2) { // a grid tunnel
+      const vx = 30 + random() * 40;
+      for (let i = 0; i <= 10; i++) {
+        shapes += `<line x1="${vx}" y1="38" x2="${i * 10}" y2="100" stroke="${colour}" stroke-width=".5" opacity=".8"/>`;
+        shapes += `<line x1="${vx}" y1="38" x2="${i * 10}" y2="0" stroke="${second}" stroke-width=".35" opacity=".4"/>`;
+      }
+      for (let i = 1; i < 7; i++) {
+        const y = 38 + i * i * 1.6;
+        shapes += `<line x1="0" y1="${y}" x2="100" y2="${y}" stroke="${colour}" stroke-width=".5" opacity=".8"/>`;
+      }
+    } else if (design === 3) { // glass shards
+      for (let i = 0; i < 4; i++) {
+        const p = () => `${Math.round(random() * 100)},${Math.round(random() * 100)}`;
+        shapes += `<polygon points="${p()} ${p()} ${p()}" fill="${i % 2 ? second : colour}" opacity="${(0.25 + random() * 0.45).toFixed(2)}" stroke="${second}" stroke-width=".5"/>`;
+      }
+    } else { // a waveform
+      for (let i = 0; i < 25; i++) {
+        const h = 8 + random() * 52;
+        shapes += `<rect x="${(4 + i * 3.7).toFixed(1)}" y="${(50 - h / 2).toFixed(1)}" width="2" height="${h.toFixed(1)}" fill="${h > 46 ? second : colour}" opacity=".9"/>`;
       }
     }
-    return cells;
-  }
 
-  function coverArt(release, colour) {
-    const id = 'art' + ++artCount;
-    const turn = hashText(release.id) % 360;
-    return `<svg class="art" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true">
-      <defs><linearGradient id="${id}" gradientTransform="rotate(${turn} .5 .5)">
-        <stop offset="0" stop-color="${colour}"/><stop offset="1" stop-color="#140c26"/>
-      </linearGradient></defs>
-      <rect width="11" height="11" fill="url(#${id})"/>
-      <g transform="translate(1 1)" fill="rgba(255,255,255,.88)">${pixelPattern(release.id, 9, 0.5)}</g>
-    </svg>`;
-  }
-
-  function stationArt(station) {
-    const id = 'art' + ++artCount;
-    return `<svg class="art" viewBox="0 0 100 100" aria-hidden="true">
+    return `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${station.color}"/><stop offset="1" stop-color="#110a1f"/>
+        <stop offset="0" stop-color="#0b0716"/><stop offset="1" stop-color="${colour}" stop-opacity=".55"/>
       </linearGradient></defs>
+      <rect width="100" height="100" fill="#0b0716"/>
       <rect width="100" height="100" fill="url(#${id})"/>
-      <text x="50" y="58" text-anchor="middle" font-family="VT323, monospace" font-size="40" fill="#fff">${station.freq}</text>
-      <text x="50" y="80" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-size="11" font-weight="700" letter-spacing="4" fill="rgba(255,255,255,.75)">FM</text>
+      ${shapes}
+      ${label ? `<text x="6" y="94" font-family="Share Tech Mono, monospace" font-size="6.5" fill="rgba(255,255,255,.75)">${esc(label)}</text>` : ''}
     </svg>`;
   }
 
+  // A station's "cover": its colour and a design, with the genre and frequency on top.
+  function stationArt(station) {
+    return `<span class="art-wrap">${coverArt('station-' + station.id, station.color, '')}
+      <span class="art-label"><b>${esc(station.name)}</b><small>${station.freq}</small></span></span>`;
+  }
+
+  // An artist's avatar: their initials with a glitchy colour split.
   function avatar(artist, colour) {
-    return `<svg class="art art--round" viewBox="-2 -2 11 11" shape-rendering="crispEdges" style="--c:${colour}" aria-hidden="true">
-      <rect x="-2" y="-2" width="11" height="11" fill="#120c22"/>
-      <g fill="${colour}">${pixelPattern(artist.id, 7, 0.5)}</g>
+    const initials = artist.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+    const id = 'art' + ++artCount;
+    return `<svg class="art art--round" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><radialGradient id="${id}" cx=".35" cy=".3" r=".9">
+        <stop offset="0" stop-color="${colour}" stop-opacity=".55"/><stop offset="1" stop-color="#0b0716"/>
+      </radialGradient></defs>
+      <rect width="100" height="100" fill="url(#${id})"/>
+      <circle cx="50" cy="50" r="44" fill="none" stroke="${colour}" stroke-width="1.5" opacity=".8"/>
+      <text x="47" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="38" fill="#00f0ff" opacity=".75">${esc(initials)}</text>
+      <text x="53" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="38" fill="#ff2a8a" opacity=".75">${esc(initials)}</text>
+      <text x="50" y="64" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="38" fill="#fff">${esc(initials)}</text>
     </svg>`;
   }
+
+  const catalogue = (release) => `RR-${release.id.slice(1).padStart(3, '0')} · ${release.format.toUpperCase()}`;
 
   /* ---------- Pieces used on several pages ---------- */
 
   function releaseCard(release) {
     const station = stationOf(release);
     return `
-      <a class="card" href="#/artist/${release.artist}/${release.id}" data-release="${release.id}" data-perch="top" style="--c:${station.color}">
-        <span class="card__art">${coverArt(release, station.color)}</span>
+      <a class="card reveal" href="#/artist/${release.artist}/${release.id}" data-release="${release.id}" data-perch="top" style="--c:${station.color}">
+        <span class="card__art">${coverArt(release.id, station.color, catalogue(release))}</span>
         <span class="card__title">${esc(release.title)}</span>
         <span class="card__sub">${esc(artistOf(release).name)} · ${whenText(release.date)}</span>
         <span class="status ${tone(release.status)}">${release.status}</span>
@@ -136,7 +173,7 @@
   function artistCard(artist) {
     const station = stationById(artist.station);
     return `
-      <a class="card card--artist" href="#/artist/${artist.id}" data-artist="${artist.id}" data-perch="top" style="--c:${station.color}">
+      <a class="card card--artist reveal" href="#/artist/${artist.id}" data-artist="${artist.id}" data-perch="top" style="--c:${station.color}">
         <span class="card__art">${avatar(artist, station.color)}</span>
         <span class="card__title">${esc(artist.name)}</span>
         <span class="card__sub">Artist · ${esc(station.name)}</span>
@@ -146,7 +183,7 @@
   function shelf(title, cards) {
     return `
       <section class="shelf">
-        <h2 class="shelf__title">${title}</h2>
+        <h2 class="shelf__title reveal">${title}</h2>
         <div class="shelf__row">${cards.join('')}</div>
       </section>`;
   }
@@ -155,8 +192,8 @@
   function trackTable(list, caption, showArtist) {
     if (!list.length) return `<p class="empty">Nothing here yet.</p>`;
     const rows = list.map((r, i) => `
-      <tr id="release-${r.id}" data-release="${r.id}">
-        <td class="tracks__n">${i + 1}</td>
+      <tr id="release-${r.id}" class="reveal" data-release="${r.id}">
+        <td class="tracks__n">${two(i + 1)}</td>
         <td>
           ${showArtist
             ? `<a class="tracks__link" href="#/artist/${r.artist}/${r.id}"><span class="tracks__title">${esc(r.title)}</span><span class="tracks__artist">${esc(artistOf(r).name)}</span></a>`
@@ -183,6 +220,20 @@
     return `<section class="hero ${extraClass}" data-perch="floor" style="--c:${colour}"><div class="hero__body">${body}</div></section>`;
   }
 
+  function countdown(release) {
+    return `
+      <div class="countdown" role="timer" aria-label="Time until ${esc(release.title)} drops" data-target="${release.date}">
+        <span><b data-unit="d">00</b>days</span>
+        <span><b data-unit="h">00</b>hrs</span>
+        <span><b data-unit="m">00</b>min</span>
+        <span><b data-unit="s">00</b>sec</span>
+      </div>`;
+  }
+
+  function logoMark() {
+    return `<svg class="logo__mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 8v16l12-8z" fill="currentColor"/><path d="M23 8v16M3 16h6M21 16h8" stroke="currentColor" stroke-width="3"/></svg>`;
+  }
+
   /* ---------- Pages ---------- */
 
   let leavePage = null; // stops the current page's animations when you leave
@@ -195,8 +246,11 @@
 
     const [, page, id, releaseId] = (location.hash || '#/').match(/^#\/?([\w-]*)\/?([\w-]*)\/?([\w-]*)/) || [];
     let colour = '#ff2a8a';
+    document.body.classList.toggle('is-landing', !page);
     if (!page) {
-      leavePage = homePage();
+      leavePage = landingPage();
+    } else if (page === 'radio') {
+      leavePage = radioPage();
     } else if (page === 'station' && stationById(id)) {
       colour = stationById(id).color;
       stationPage(stationById(id));
@@ -207,38 +261,188 @@
       notFoundPage();
     }
 
-    markSidebar(page === 'station' ? id : page === 'artist' && artistById(id) ? artistById(id).station : '');
+    markSidebar(page, page === 'station' ? id : page === 'artist' && artistById(id) ? artistById(id).station : '');
     view.classList.remove('view--enter');
     void view.offsetWidth; // restart the entry animation
     view.classList.add('view--enter');
     if (!releaseId) window.scrollTo(0, 0);
 
     FX.attach(view.querySelector('.hero'), colour);
+    FX.watchReveals(view);
     Rae.enter(view.querySelectorAll('[data-perch]'));
     if (releaseId) highlight(releaseId);
   }
 
-  function homePage() {
+  /* The landing page: an intro over the city, then the genres as a stack of
+     pages that tumble away as you scroll, then a way into the radio. */
+  function landingPage() {
     document.title = 'Release Radio · Release tracker';
+    const next = nextDrop(releases);
+    const upcoming = releases.filter(isUpcoming).length;
+
+    view.innerHTML = `
+      <header class="land-bar">
+        <a class="logo" href="#/">${logoMark()}<span class="logo__words"><span class="logo__name">Release Radio</span><span class="logo__sub">Release tracker</span></span></a>
+        <a class="button button--ghost" href="#/radio">Enter</a>
+      </header>
+
+      <section class="hero hero--landing" data-perch="floor" data-perch-inset="58" style="--c:#ff2a8a">
+        <div class="hero__body">
+          <p class="hud">CH-00 // live from the studio</p>
+          <h1 class="land-title glitch" data-text="Release Radio">Release Radio</h1>
+          <p class="land-sub">Every song the studio is making, on one dial: ${STATIONS.length} stations, ${ARTISTS.length} artists, ${upcoming} releases on the way.</p>
+          <a class="button" href="#/radio">Enter the radio</a>
+        </div>
+        <p class="scroll-cue" aria-hidden="true"><span></span>Scroll to tune</p>
+      </section>
+
+      <section class="tumble" style="--count:${STATIONS.length}" aria-label="The stations">
+        <div class="tumble__stage">
+          <div class="tumble__hud" aria-hidden="true">
+            <span class="tumble__freq" id="tumble-freq">${STATIONS[0].freq}</span>
+            <span class="tumble__dial"><i id="tumble-needle"></i>${STATIONS.map((s) => `<b style="left:${freqToX(s.freq)}%; --c:${s.color}"></b>`).join('')}</span>
+            <span class="tumble__count" id="tumble-count">01 / ${two(STATIONS.length)}</span>
+          </div>
+          ${STATIONS.map(genrePage).join('')}
+        </div>
+      </section>
+
+      <section class="land-end" style="--c:${next ? stationOf(next).color : '#ff2a8a'}">
+        <div class="land-end__panel reveal" data-perch="top">
+          <p class="hud">Next drop${next ? ' · ' + esc(stationOf(next).name) : ''}</p>
+          <h2 class="land-end__title">${next ? esc(next.title) : 'Nothing scheduled'}</h2>
+          ${next ? `<p class="land-end__meta">${esc(artistOf(next).name)} · ${esc(next.format)} · ${formatDate(next.date)}</p>${countdown(next)}` : ''}
+          <a class="button button--big" href="#/radio">Enter the radio</a>
+        </div>
+      </section>`;
+
+    Rae.setLines(landingLines);
+    tickCountdown();
+    return startTumble();
+  }
+
+  function genrePage(station, index) {
+    const artists = artistsOn(station.id);
+    const list = releasesOn(station.id);
+    const next = nextDrop(list);
+    return `
+      <article class="genre-page" data-perch="top" data-index="${index}" style="--c:${station.color}; z-index:${STATIONS.length - index}">
+        <span class="genre-page__art">${coverArt('genre-' + station.id, station.color, '')}</span>
+        <span class="genre-page__ghost" aria-hidden="true">${esc(station.name)}</span>
+        <div class="genre-page__body">
+          <p class="hud">${two(index + 1)} / ${two(STATIONS.length)} · ${station.freq} FM</p>
+          <h2 class="genre-page__name">${esc(station.name)}</h2>
+          <p class="genre-page__tag">${esc(station.tagline)}</p>
+          <ul class="genre-page__artists">${artists.map((a) => `<li>${avatar(a, station.color)}<span>${esc(a.name)}</span></li>`).join('')}</ul>
+          <p class="genre-page__next">${next ? `Next: <b>${esc(next.title)}</b> · ${whenText(next.date)}` : 'Nothing scheduled yet'} · ${plural(list.length, 'release')}</p>
+          <a class="button" href="#/station/${station.id}" data-station="${station.id}">Tune in to ${esc(station.name)}</a>
+        </div>
+      </article>`;
+  }
+
+  // Each page gets one screen of scrolling. While it's on top it lies flat;
+  // as you scroll on, it tips back and falls away, and the next one rises.
+  function startTumble() {
+    if (reduceMotion.matches) return null; // CSS shows the pages as a plain list
+    const section = view.querySelector('.tumble');
+    const pages = [...section.querySelectorAll('.genre-page')];
+    const needle = byId('tumble-needle');
+    const freq = byId('tumble-freq');
+    const count = byId('tumble-count');
+    const first = freqToX(STATIONS[0].freq);
+    const last = freqToX(STATIONS[STATIONS.length - 1].freq);
+    let active = -1;
+    let raeTimer = 0;
+    let queued = false;
+
+    function update() {
+      queued = false;
+      const r = section.getBoundingClientRect();
+      const progress = clamp(-r.top / Math.max(1, r.height - window.innerHeight), 0, 1);
+      const f = progress * (pages.length - 1); // which page, as a decimal
+
+      pages.forEach((page, i) => {
+        const t = f - i; // below 0: still coming; 0 to 1: falling away
+        const side = i % 2 ? -1 : 1;
+        let transform;
+        let opacity;
+        if (t <= -1) {
+          transform = 'translate3d(0, 8vh, -260px) scale(.86)';
+          opacity = 0;
+        } else if (t < 0) { // rising into place
+          const k = t + 1;
+          transform = `translate3d(0, ${((1 - k) * 8).toFixed(2)}vh, ${((k - 1) * 260).toFixed(1)}px) scale(${(0.86 + 0.14 * k).toFixed(3)})`;
+          opacity = k;
+        } else if (t < 1) { // tumbling away: tips back, spins a little, drops
+          transform = `translate3d(${(side * t * 6).toFixed(2)}vw, ${(-t * 46).toFixed(2)}vh, ${(-t * 120).toFixed(1)}px) rotateX(${(t * 68).toFixed(1)}deg) rotateZ(${(side * t * 14).toFixed(1)}deg)`;
+          opacity = 1 - t * t;
+        } else {
+          transform = 'translate3d(0, -60vh, -200px) rotateX(80deg)';
+          opacity = 0;
+        }
+        page.style.transform = transform;
+        page.style.opacity = opacity.toFixed(3);
+        page.style.visibility = opacity < 0.02 ? 'hidden' : 'visible';
+        page.classList.toggle('is-active', Math.abs(t) < 0.5);
+      });
+
+      // The little dial follows the scroll from station to station.
+      const x = first + (f / (pages.length - 1)) * (last - first);
+      needle.style.left = x + '%';
+      freq.textContent = xToFreq(x).toFixed(1);
+
+      const index = clamp(Math.round(f), 0, pages.length - 1);
+      if (index !== active) {
+        active = index;
+        count.textContent = `${two(index + 1)} / ${two(pages.length)}`;
+        clearTimeout(raeTimer);
+        if (r.top <= 0 && r.bottom >= window.innerHeight) { // only while the stack is on screen
+          raeTimer = setTimeout(() => {
+            const s = STATIONS[index];
+            Rae.visit(pages[index], `${s.freq} ${s.name}: ${s.tagline}`, 'cheer');
+          }, 140);
+        }
+      }
+    }
+
+    const onScroll = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      clearTimeout(raeTimer);
+    };
+  }
+
+  function radioPage() {
+    document.title = 'Radio · Release Radio';
     const next = nextDrop(releases);
     const upcoming = releases.filter(isUpcoming).sort(soonestFirst);
     const fresh = releases.filter((r) => r.status === 'Released').sort(latestFirst);
+    const spotlight = STATIONS.map((s) => artistsOn(s.id)[0]);
 
     view.innerHTML = `
       ${hero('#ff2a8a', `
-        <p class="hero__kicker">Release Radio · live from the studio</p>
+        <p class="hud">Radio // ${releases.length} releases on file</p>
         <h1 class="hero__title glitch" data-text="${greeting()}">${greeting()}</h1>
-        <p class="hero__meta">${releases.length} releases · ${upcoming.length} on the way${next ? ' · next drop ' + whenText(next.date) : ''}</p>`)}
+        <p class="hero__meta">${upcoming.length} releases on the way${next ? ' · next drop ' + whenText(next.date) : ''}</p>`)}
       <div class="page">
-        <nav class="quick" aria-label="Stations">${STATIONS.map(quickTile).join('')}${shuffleTile()}</nav>
+        <nav class="quick reveal" aria-label="Stations">${STATIONS.map(quickTile).join('')}${shuffleTile()}</nav>
         ${dropPanel(next)}
         ${tunerPanel()}
         ${shelf('Coming up', upcoming.slice(0, 6).map(releaseCard))}
         ${shelf('Fresh drops', fresh.slice(0, 6).map(releaseCard))}
-        ${shelf('Artists on air', ARTISTS.filter((a, i) => i % 3 === 0).concat(ARTISTS.filter((a, i) => i % 3 !== 0)).slice(0, 6).map(artistCard))}
+        ${shelf('Artists on air', spotlight.slice(0, 6).map(artistCard))}
       </div>`;
 
-    Rae.setLines(homeLines);
+    Rae.setLines(radioLines);
     tickCountdown();
     return startTuner();
   }
@@ -262,36 +466,31 @@
   }
 
   function dropPanel(next) {
-    if (!next) return `<section class="panel drop"><p class="drop__label">Next drop</p><p class="drop__title">Nothing scheduled</p></section>`;
+    if (!next) return `<section class="panel drop reveal"><p class="hud">Next drop</p><p class="drop__title">Nothing scheduled</p></section>`;
     const station = stationOf(next);
     return `
-      <section class="panel drop" data-perch="top" style="--c:${station.color}" aria-labelledby="drop-title">
-        <span class="drop__art">${coverArt(next, station.color)}</span>
+      <section class="panel drop reveal" data-perch="top" style="--c:${station.color}" aria-labelledby="drop-title">
+        <span class="drop__art">${coverArt(next.id, station.color, catalogue(next))}</span>
         <div class="drop__info">
-          <p class="drop__label">Next drop · ${esc(station.name)}</p>
+          <p class="hud">Next drop · ${esc(station.name)}</p>
           <h2 class="drop__title" id="drop-title"><a href="#/artist/${next.artist}/${next.id}" data-release="${next.id}">${esc(next.title)}</a></h2>
           <p class="drop__meta">${esc(artistOf(next).name)} · ${esc(next.format)} · ${formatDate(next.date)}</p>
         </div>
-        <div class="countdown" role="timer" aria-label="Time until ${esc(next.title)} drops" data-target="${next.date}">
-          <span><b data-unit="d">00</b>days</span>
-          <span><b data-unit="h">00</b>hrs</span>
-          <span><b data-unit="m">00</b>min</span>
-          <span><b data-unit="s">00</b>sec</span>
-        </div>
+        ${countdown(next)}
       </section>`;
   }
 
   function tunerPanel() {
     return `
-      <section class="panel tuner-panel" id="tuner-panel" data-perch="top" data-perch-x="0.5" aria-labelledby="tuner-title">
+      <section class="panel tuner-panel reveal" id="tuner-panel" data-perch="top" data-perch-x="0.5" aria-labelledby="tuner-title">
         <h2 class="tuner__title" id="tuner-title">Tune in</h2>
         <p class="tuner__readout" id="tuner-readout" aria-hidden="true">Scanning</p>
         <div class="tuner">
           <div class="tuner__track">
-            ${[88, 92, 96, 100, 104, 108].map((f) => `<span class="tuner__tick" style="left:${freqToX(f)}%" aria-hidden="true">${f}</span>`).join('')}
+            ${[88, 92, 96, 100, 104].map((f) => `<span class="tuner__tick" style="left:${freqToX(f)}%" aria-hidden="true">${f}</span>`).join('')}
             ${STATIONS.map((s) => `
               <a class="tuner__station" href="#/station/${s.id}" data-station="${s.id}" style="left:${freqToX(s.freq)}%; --c:${s.color}"
-                 aria-label="Tune to ${s.freq} ${esc(s.name)}, ${esc(s.genre)}">
+                 aria-label="Tune to ${s.freq} ${esc(s.name)}">
                 <span class="tuner__name">${esc(s.name)}</span><span class="tuner__freq">${s.freq}</span>
               </a>`).join('')}
             <span class="tuner__needle" id="needle" aria-hidden="true"></span>
@@ -314,19 +513,19 @@
       ${hero(station.color, `
         <span class="hero__art">${stationArt(station)}</span>
         <div class="hero__text">
-          <p class="hero__kicker">Station · ${station.freq} FM</p>
+          <p class="hud">Station ${two(index + 1)} · ${station.freq} FM</p>
           <h1 class="hero__title glitch" data-text="${esc(station.name)}">${esc(station.name)}</h1>
-          <p class="hero__meta">${esc(station.genre)} · ${esc(station.tagline)} · ${plural(artists.length, 'artist')} · ${plural(list.length, 'release')}</p>
+          <p class="hero__meta">${esc(station.tagline)} · ${plural(artists.length, 'artist')} · ${plural(list.length, 'release')}</p>
         </div>`, 'hero--media')}
       <div class="page" style="--c:${station.color}">
-        <div class="actions">
+        <div class="actions reveal">
           <a class="seek" href="#/station/${prev.id}" style="--c:${prev.color}"><small>◀ Seek · ${prev.freq}</small>${esc(prev.name)}</a>
-          <span class="viz" aria-hidden="true">${bars(24)}</span>
+          <span class="viz" aria-hidden="true">${bars(28)}</span>
           <a class="seek seek--next" href="#/station/${next.id}" style="--c:${next.color}"><small>${next.freq} · Seek ▶</small>${esc(next.name)}</a>
         </div>
         ${shelf('Artists', artists.map(artistCard))}
-        <section class="list-section"><h2 class="shelf__title">Coming up</h2>${trackTable(upcoming, `Coming up on ${station.name}`, true)}</section>
-        <section class="list-section"><h2 class="shelf__title">Already out</h2>${trackTable(past, `Already out on ${station.name}`, true)}</section>
+        <section class="list-section"><h2 class="shelf__title reveal">Coming up</h2>${trackTable(upcoming, `Coming up on ${station.name}`, true)}</section>
+        <section class="list-section"><h2 class="shelf__title reveal">Already out</h2>${trackTable(past, `Already out on ${station.name}`, true)}</section>
       </div>`;
 
     Rae.setLines(() => stationLines(station, artists, upcoming, past));
@@ -344,13 +543,13 @@
       ${hero(station.color, `
         <span class="hero__art hero__art--round">${avatar(artist, station.color)}</span>
         <div class="hero__text">
-          <p class="hero__kicker">Artist · <a href="#/station/${station.id}">${esc(station.name)} ${station.freq}</a></p>
+          <p class="hud">Artist · <a href="#/station/${station.id}">${esc(station.name)} ${station.freq}</a></p>
           <h1 class="hero__title glitch" data-text="${esc(artist.name)}">${esc(artist.name)}</h1>
           <p class="hero__meta">${esc(artist.bio)} · ${upcoming.length} coming · ${past.length} out</p>
         </div>`, 'hero--media')}
       <div class="page" style="--c:${station.color}">
-        <section class="list-section"><h2 class="shelf__title">Coming up</h2>${trackTable(upcoming, `${artist.name}: coming up`, false)}</section>
-        <section class="list-section"><h2 class="shelf__title">Already out</h2>${trackTable(past, `${artist.name}: already out`, false)}</section>
+        <section class="list-section"><h2 class="shelf__title reveal">Coming up</h2>${trackTable(upcoming, `${artist.name}: coming up`, false)}</section>
+        <section class="list-section"><h2 class="shelf__title reveal">Already out</h2>${trackTable(past, `${artist.name}: already out`, false)}</section>
         ${shelf('More on ' + esc(station.name), others.map(artistCard))}
       </div>`;
 
@@ -362,8 +561,8 @@
     const row = byId('release-' + releaseId);
     const release = releases.find((r) => r.id === releaseId);
     if (!row || !release) return;
+    row.classList.add('is-in', 'is-highlighted');
     row.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-    row.classList.add('is-highlighted');
     setTimeout(() => Rae.visit(row, `Here it is: ${release.title}, ${release.status.toLowerCase()}, ${whenText(release.date)}.`), 450);
     Rae.setLines(() => artistLines(artistOf(release), stationOf(release), [], []));
   }
@@ -372,37 +571,47 @@
     document.title = 'Dead air · Release Radio';
     view.innerHTML = `
       ${hero('#ff2a8a', `
-        <p class="hero__kicker">Error · no signal</p>
+        <p class="hud">Error · no signal</p>
         <h1 class="hero__title glitch" data-text="Dead air">Dead air</h1>
         <p class="hero__meta">Nothing broadcasts on this frequency.</p>`)}
-      <div class="page"><a class="button" href="#/" data-perch="top">Back to the stations</a></div>`;
-    Rae.setLines(() => ["Dead air. That frequency doesn't exist.", 'Head back to the stations, I saved your spot.']);
+      <div class="page"><a class="button" href="#/radio" data-perch="top">Back to the radio</a></div>`;
+    Rae.setLines(() => ["Dead air. That frequency doesn't exist.", 'Head back to the radio, I saved your spot.']);
   }
 
-  // The sidebar's station list, drawn once; the current station is marked.
+  // The sidebar's station list, drawn once; the current page is marked.
   function renderSidebar() {
     byId('side-stations').innerHTML = STATIONS.map((s) => `
       <li><a class="side-station" href="#/station/${s.id}" data-station="${s.id}" style="--c:${s.color}">
         <span class="side-station__art">${stationArt(s)}</span>
-        <span class="side-station__text"><span class="side-station__name">${esc(s.name)}</span><span class="side-station__sub">${s.freq} · ${esc(s.genre)}</span></span>
+        <span class="side-station__text"><span class="side-station__name">${esc(s.name)}</span><span class="side-station__sub">${s.freq} FM · ${plural(artistsOn(s.id).length, 'artist')}</span></span>
         <span class="eq" aria-hidden="true">${bars(3)}</span>
       </a></li>`).join('');
   }
 
-  function markSidebar(stationId) {
+  function markSidebar(page, stationId) {
     document.querySelectorAll('.side-station').forEach((link) => {
       if (link.dataset.station === stationId) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
     document.querySelectorAll('.side__home').forEach((link) => {
-      if (stationId === '' && !location.hash.startsWith('#/artist')) link.setAttribute('aria-current', 'page');
+      if (page === 'radio') link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
   }
 
   /* ---------- Rae's lines, built from the live data ---------- */
 
-  function homeLines() {
+  function landingLines() {
+    const next = nextDrop(releases);
+    return [
+      "Welcome to Release Radio. I'm Rae, your host. Scroll down and I'll take you through the stations.",
+      next ? `Next drop: ${next.title} by ${artistOf(next).name}, ${whenText(next.date)}.` : 'No drops scheduled. Suspiciously quiet.',
+      `${STATIONS.length} stations, ${ARTISTS.length} artists. Every release, on one dial.`,
+      'Forward bias only. Diodes never look back.',
+    ];
+  }
+
+  function radioLines() {
     const next = nextDrop(releases);
     const thisWeek = releases.filter((r) => isUpcoming(r) && daysFromToday(r.date, today) <= 7).length;
     const inReview = releases.filter((r) => r.status === 'In Review').length;
@@ -411,13 +620,12 @@
       .map((s) => ({ station: s, count: releasesOn(s.id).filter(isUpcoming).length }))
       .sort((a, b) => b.count - a.count)[0];
     return [
-      `${greeting()}! I'm Rae, your host. ${canHover.matches ? "Hover anything and I'll run over." : 'Tap a station to tune in.'}`,
+      `${greeting()}! ${canHover.matches ? "Hover anything and I'll run over." : 'Tap a station to tune in.'}`,
       next ? `Next drop: ${next.title} by ${artistOf(next).name}, ${whenText(next.date)}.` : 'No drops scheduled. Suspiciously quiet.',
       `${plural(thisWeek, 'drop')} landing this week.`,
       latest ? `Just out: ${latest.title} by ${artistOf(latest).name}.` : '',
       `${plural(inReview, 'release')} waiting in review.`,
       `${busiest.station.name} is the busiest station: ${busiest.count} drops coming.`,
-      'Forward bias only. Diodes never look back.',
     ].filter(Boolean);
   }
 
@@ -466,7 +674,7 @@
   function reactTo(event) {
     if (event.type === 'pointerover' && event.pointerType !== 'mouse') return; // on phones, taps just navigate
     const el = event.target.closest('[data-station], [data-release], [data-artist], [data-shuffle]');
-    if (!el || el === hovered || !view.contains(el)) return;
+    if (!el || el === hovered || !view.contains(el) || el.closest('.genre-page, tr')) return;
     hovered = el;
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => {
@@ -475,8 +683,6 @@
         const p = panel.getBoundingClientRect();
         const m = el.getBoundingClientRect();
         Rae.visit(panel, hoverLine(el), 'wave', (m.left + m.width / 2 - p.left) / p.width);
-      } else if (el.matches('tr')) {
-        return;
       } else {
         Rae.visit(el.closest('[data-perch]') || el, hoverLine(el));
       }
@@ -640,6 +846,8 @@
 
   /* ---------- Start ---------- */
 
+  // Each page starts at the top; don't let a reload jump back down the page.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   Rae.init(byId('rae'));
   renderSidebar();
   renderTicker();

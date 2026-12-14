@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Release Tracker</title>
+  <meta name="description" content="Upcoming and past releases for an AI film and music studio, on an 80s neon car-radio dashboard.">
+  <meta name="theme-color" content="#07060c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314141c'/%3E%3Crect x='4' y='10' width='24' height='12' rx='2.5' fill='%2303050a' stroke='%234df3ff' stroke-width='1.6'/%3E%3Crect x='11' y='7' width='2.4' height='18' rx='1.2' fill='%23ff3fd5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="horizon" aria-hidden="true"></div>
+
+  <main class="dash">
+    <section class="radio" aria-label="Release Tracker radio">
+      <span class="screw screw--tl" aria-hidden="true"></span>
+      <span class="screw screw--tr" aria-hidden="true"></span>
+      <span class="screw screw--bl" aria-hidden="true"></span>
+      <span class="screw screw--br" aria-hidden="true"></span>
+
+      <header class="radio__top">
+        <h1 class="brand">
+          <span class="brand__led" aria-hidden="true"></span>
+          <span class="brand__chrome">Release</span>
+          <span class="brand__neon">Tracker</span>
+        </h1>
+        <span class="vent-slots" aria-hidden="true"></span>
+        <p class="model" aria-hidden="true"><b>RT-88</b><span>Stereo · Seek · 6 presets</span></p>
+      </header>
+
+      <div class="side side--left" aria-hidden="true">
+        <span class="knob" style="--angle: -50deg"><span class="knob__ptr"></span></span>
+        <span class="silk">Vol · Pwr</span>
+        <span class="grille"></span>
+      </div>
+
+      <div class="display">
+        <div class="display__glass">
+          <div class="display__status">
+            <span class="ind ind--on">FM</span>
+            <span class="ind ind--on">ST</span>
+            <span class="ind">LOC</span>
+            <time class="display__date" id="today-date"></time>
+            <time class="display__clock" id="clock">--:--</time>
+          </div>
+
+          <div class="readout" aria-live="polite">
+            <p class="readout__label">Next drop <span class="readout__when" id="next-when"></span></p>
+            <p class="readout__title" id="next-title">Tuning…</p>
+            <p class="readout__meta">
+              <span id="next-artist"></span>
+              <span class="genre" id="next-genre"></span>
+              <span id="next-date"></span>
+            </p>
+          </div>
+
+          <!-- The tuning dial. Step 2 turns it into the timeline. -->
+          <div class="dial" aria-hidden="true">
+            <div class="dial__scale">
+              <span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side side--right" aria-hidden="true">
+        <span class="knob" style="--angle: 35deg"><span class="knob__ptr"></span></span>
+        <span class="silk">Tune</span>
+        <span class="grille"></span>
+      </div>
+
+      <div class="presets" role="group" aria-label="Presets">
+        <button class="preset" type="button" data-preset="all" aria-pressed="true">
+          <span class="preset__num" aria-hidden="true">1</span>
+          <span class="preset__label">All</span>
+          <span class="preset__count"></span>
+          <span class="preset__led" aria-hidden="true"></span>
+        </button>
+        <button class="preset" type="button" data-preset="draft" aria-pressed="false">
+          <span class="preset__num" aria-hidden="true">2</span>
+          <span class="preset__label">Draft</span>
+          <span class="preset__count"></span>
+          <span class="preset__led" aria-hidden="true"></span>
+        </button>
+        <button class="preset" type="button" data-preset="review" aria-pressed="false">
+          <span class="preset__num" aria-hidden="true">3</span>
+          <span class="preset__label">In review</span>
+          <span class="preset__count"></span>
+          <span class="preset__led" aria-hidden="true"></span>
+        </button>
+        <button class="preset" type="button" data-preset="scheduled" aria-pressed="false">
+          <span class="preset__num" aria-hidden="true">4</span>
+          <span class="preset__label">Scheduled</span>
+          <span class="preset__count"></span>
+          <span class="preset__led" aria-hidden="true"></span>
+        </button>
+        <button class="preset" type="button" data-preset="released" aria-pressed="false">
+          <span class="preset__num" aria-hidden="true">5</span>
+          <span class="preset__label">Released</span>
+          <span class="preset__count"></span>
+          <span class="preset__led" aria-hidden="true"></span>
+        </button>
+        <button class="preset" type="button" data-preset="upcoming" aria-pressed="false">
+          <span class="preset__num" aria-hidden="true">6</span>
+          <span class="preset__label">Upcoming</span>
+          <span class="preset__count"></span>
+          <span class="preset__led" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <span class="vent" aria-hidden="true"></span>
+    </section>
+  </main>
+
+  <noscript><p class="noscript">This tracker needs JavaScript turned on.</p></noscript>
+</body>
+</html>

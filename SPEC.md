@@ -12,7 +12,7 @@ An 80s neon car-radio Release Tracker for an AI film & music studio (upcoming an
 
 ## Steps
 
-- [ ] **1. Radio faceplate layout + initial demo data**
+- [x] **1. Radio faceplate layout + initial demo data**
   - Build the 80s neon car-radio dashboard shell (`index.html`, `styles.css`, `data.js`): dark metallic/matte faceplate, glowing neon display bezel, speaker/vent accents, and a clean responsive layout for desktop and 375 px phone.
   - Seed initial demo releases for an AI film & music studio across all 4 statuses (`Draft`, `In Review`, `Scheduled`, `Released`), multiple genres (e.g. Rock, Pop, Lo-Fi, Short Film), and dates spanning past, today ("now"), and future.
   - Keep layout clean with no horizontal overflow on 375 px.

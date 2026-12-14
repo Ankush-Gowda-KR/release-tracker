@@ -1,0 +1,671 @@
+/* styles.css: the 80s neon car-radio look.
+   The radio is one CSS grid. On wide screens a knob and a speaker sit either
+   side of the display. On phones (640 px and narrower) everything stacks in
+   one column and the knobs are hidden. */
+
+:root {
+  --bg: #07060c;
+  --text: #e8eaf3;
+  --text-dim: #8b90a4;
+
+  --metal-top: #2e2e3a;
+  --metal-mid: #1b1b23;
+  --metal-bottom: #101015;
+  --chrome: linear-gradient(135deg, #f5f7fc 0%, #8a90a3 22%, #2c303c 48%, #c8cedc 72%, #5b6072 100%);
+
+  --glass: #03050a;
+  --vfd: #4df3ff;                       /* display colour, like an 80s vacuum-fluorescent display */
+  --vfd-bright: #dffcff;
+  --vfd-soft: rgba(77, 243, 255, .5);
+  --vfd-ghost: rgba(77, 243, 255, .12); /* unlit segments */
+  --pink: #ff3fd5;
+  --pink-soft: rgba(255, 63, 213, .45);
+
+  --font-chrome: "Orbitron", "Arial Black", system-ui, sans-serif;
+  --font-vfd: "VT323", ui-monospace, "Courier New", monospace;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px 20px 56px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.4;
+}
+
+/* Night-sky glow behind everything */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(110% 55% at 50% -12%, rgba(255, 63, 213, .18), transparent 62%),
+    radial-gradient(70% 45% at 50% 112%, rgba(77, 243, 255, .10), transparent 65%);
+}
+
+/* Synthwave floor grid fading in at the bottom of the screen */
+.horizon {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40vh;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 240px;
+  opacity: .45;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%);
+          mask-image: linear-gradient(to bottom, transparent, #000 70%);
+}
+
+.horizon::before {
+  content: "";
+  position: absolute;
+  left: -100%;
+  right: -100%;
+  bottom: 0;
+  height: 300%;
+  background-image:
+    linear-gradient(rgba(255, 63, 213, .6) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 63, 213, .6) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center bottom;
+  transform: rotateX(70deg);
+  transform-origin: 50% 100%;
+}
+
+.dash {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ---------- The radio faceplate ---------- */
+
+.radio {
+  position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 112px;
+  grid-template-areas:
+    "top  top     top"
+    "left display right"
+    "left presets right";
+  gap: 20px 26px;
+  padding: 26px 30px 30px;
+  border-radius: 28px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, var(--metal-top), var(--metal-mid) 40%, var(--metal-bottom));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 -3px 0 rgba(0, 0, 0, .55),
+    0 2px 0 #000,
+    0 40px 70px -30px #000,
+    0 0 120px -40px var(--pink-soft);
+}
+
+/* Chrome trim around the edge (a gradient ring cut out with a mask) */
+.radio::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: var(--chrome);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+
+.screw {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0f2f8, #7b8194 45%, #2a2d37 78%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(0, 0, 0, .35);
+}
+
+.screw::after { /* the slot */
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 5px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(18, 18, 24, .85);
+  transform: rotate(var(--turn, 35deg));
+}
+
+.screw--tl { top: 11px; left: 11px; --turn: 30deg; }
+.screw--tr { top: 11px; right: 11px; --turn: -60deg; }
+.screw--bl { bottom: 11px; left: 11px; --turn: 80deg; }
+.screw--br { bottom: 11px; right: 11px; --turn: 10deg; }
+
+/* ---------- Top strip: logo, vents, model ---------- */
+
+.radio__top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  margin: 0;
+  font-family: var(--font-chrome);
+  font-size: clamp(19px, 2.6vw, 28px);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brand__led { /* power light */
+  width: .3em;
+  height: .3em;
+  border-radius: 50%;
+  background: #ff2e4d;
+  box-shadow: 0 0 6px #ff2e4d, 0 0 14px rgba(255, 46, 77, .6);
+}
+
+.brand__chrome {
+  display: inline-block;
+  font-weight: 900;
+  letter-spacing: .02em;
+  transform: skewX(-9deg);
+  background: linear-gradient(180deg, #ffffff 0%, #cdd2e2 42%, #454a5d 50%, #9aa1b8 64%, #f2f4fa 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .75));
+}
+
+.brand__neon {
+  font-weight: 500;
+  letter-spacing: .1em;
+  color: #ffe3f7;
+  text-shadow: 0 0 2px #fff, 0 0 8px var(--pink), 0 0 18px var(--pink), 0 0 34px var(--pink-soft);
+}
+
+.vent-slots {
+  flex: 1;
+  min-width: 40px;
+  height: 10px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #040406 0 14px, transparent 14px 20px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.model {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-chrome);
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+
+.model b {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  color: #cfd4e3;
+}
+
+/* ---------- Sides: knobs and speaker grilles ---------- */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+}
+
+.side--left { grid-area: left; }
+.side--right { grid-area: right; }
+
+.knob {
+  position: relative;
+  display: block;
+  width: 88px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#1b1d24 0 5deg, #3c404d 5deg 10deg); /* grip ridges */
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .7), 0 0 0 3px #0b0b0f, 0 0 0 4px rgba(255, 255, 255, .08);
+}
+
+.knob::before { /* brushed-metal cap */
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, #e9ecf4, #6e7486 18%, #c6cbd8 32%, #4a4f5f 50%, #dfe3ec 68%, #5d6273 84%, #e9ecf4);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .6), inset 0 -2px 4px rgba(0, 0, 0, .5), 0 2px 4px rgba(0, 0, 0, .6);
+}
+
+.knob__ptr { /* turns the pointer without turning the cap's shine */
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--angle, 0deg));
+}
+
+.knob__ptr::after {
+  content: "";
+  position: absolute;
+  top: 19%;
+  left: 50%;
+  width: 3px;
+  height: 17%;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--pink);
+  box-shadow: 0 0 6px var(--pink);
+}
+
+.silk { /* printed labels on the faceplate */
+  font-family: var(--font-chrome);
+  font-size: 9px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.grille,
+.vent {
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, #020203 0 1.4px, transparent 1.9px) 0 0 / 7px 7px,
+    linear-gradient(180deg, #26262f, #15151b);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .75), inset 0 0 0 1px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .07);
+}
+
+.grille {
+  flex: 1;
+  align-self: stretch;
+  min-height: 60px;
+  margin-top: 6px;
+}
+
+.vent { display: none; }
+
+/* ---------- The display ---------- */
+
+.display {
+  grid-area: display;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #5b6072 0%, #15161c 30%, #0b0c10 70%, #3a3e4b 100%); /* chrome bezel */
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 2px rgba(255, 63, 213, .6),
+    0 0 24px rgba(255, 63, 213, .35),
+    inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+
+.display__glass {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  height: 100%;
+  padding: 14px 20px 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--vfd);
+  font-family: var(--font-vfd);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .028) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 0%, rgba(77, 243, 255, .10), transparent 60%),
+    var(--glass);
+  box-shadow:
+    inset 0 0 0 1px rgba(77, 243, 255, .18),
+    inset 0 6px 24px rgba(0, 0, 0, .9),
+    inset 0 0 40px rgba(77, 243, 255, .06);
+}
+
+.display__glass::after { /* reflection on the glass */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .02) 28%, transparent 42%);
+}
+
+.display__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: .06em;
+}
+
+.ind { /* little indicator boxes, like FM and ST on a real radio */
+  padding: 2px 5px 1px;
+  border-radius: 3px;
+  color: var(--vfd-ghost);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.ind--on {
+  color: var(--vfd);
+  text-shadow: 0 0 6px var(--vfd-soft);
+}
+
+.display__date {
+  margin-left: auto;
+  text-transform: uppercase;
+  opacity: .85;
+}
+
+.display__clock {
+  position: relative;
+  z-index: 0;
+  font-size: 30px;
+  color: var(--vfd-bright);
+  text-shadow: 0 0 4px var(--vfd), 0 0 14px var(--vfd-soft);
+}
+
+.display__clock::before { /* unlit "88:88" behind the digits */
+  content: "88:88";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  color: var(--vfd-ghost);
+  text-shadow: none;
+}
+
+.readout { min-width: 0; }
+
+.readout__label {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--pink);
+  text-shadow: 0 0 8px var(--pink-soft);
+}
+
+.readout__when {
+  margin-left: .5em;
+  color: #ffe3f7;
+}
+
+.readout__title {
+  margin: 4px 0 0;
+  font-size: clamp(32px, 4.6vw, 48px);
+  line-height: .95;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--vfd-bright);
+  text-shadow: 0 0 3px var(--vfd), 0 0 12px var(--vfd), 0 0 28px var(--vfd-soft);
+}
+
+.readout__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  margin: 8px 0 0;
+  font-size: 21px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.genre {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  color: var(--genre, var(--vfd));
+  text-shadow: 0 0 8px var(--genre, var(--vfd));
+}
+
+.genre::before {
+  content: "";
+  width: .45em;
+  height: .45em;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.genre[hidden] { display: none; }
+
+/* Placeholder dial: an FM scale for now, the timeline in step 2 */
+.dial {
+  position: relative;
+  height: 60px;
+  border-top: 1px solid rgba(77, 243, 255, .22);
+  background:
+    repeating-linear-gradient(90deg, rgba(77, 243, 255, .8) 0 2px, transparent 2px 20%) 0 0 / 100% 16px no-repeat,
+    repeating-linear-gradient(90deg, rgba(77, 243, 255, .35) 0 1px, transparent 1px 4%) 0 0 / 100% 9px no-repeat;
+}
+
+.dial__scale {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--vfd);
+  opacity: .4;
+}
+
+/* ---------- Preset buttons ---------- */
+
+.presets {
+  grid-area: presets;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.preset {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "num   count"
+    "label label"
+    "led   led";
+  align-items: center;
+  gap: 5px 6px;
+  min-height: 64px;
+  padding: 8px 11px 9px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(180deg, #3b3b48 0%, #22222b 55%, #191920 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    inset 0 -2px 0 rgba(0, 0, 0, .55),
+    0 4px 0 #060608,
+    0 6px 12px rgba(0, 0, 0, .55);
+  transition: transform .08s, box-shadow .08s, color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.preset__num {
+  grid-area: num;
+  font-family: var(--font-chrome);
+  font-size: 11px;
+  font-weight: 700;
+  color: #5d6276;
+}
+
+.preset__count {
+  grid-area: count;
+  justify-self: end;
+  font-family: var(--font-vfd);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--vfd);
+  opacity: .65;
+}
+
+.preset__label {
+  grid-area: label;
+  overflow: hidden;
+  font-family: var(--font-chrome);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preset__led {
+  grid-area: led;
+  height: 3px;
+  border-radius: 2px;
+  background: #2c2c36;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6);
+}
+
+.preset:hover { color: var(--text); }
+
+.preset:active,
+.preset[aria-pressed="true"] {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    inset 0 2px 6px rgba(0, 0, 0, .6),
+    0 1px 0 #060608,
+    0 2px 4px rgba(0, 0, 0, .5);
+}
+
+.preset[aria-pressed="true"] { color: #fff; }
+
+.preset[aria-pressed="true"] .preset__led {
+  background: var(--pink);
+  box-shadow: 0 0 6px var(--pink), 0 0 14px var(--pink-soft);
+}
+
+.preset[aria-pressed="true"] .preset__count {
+  opacity: 1;
+  text-shadow: 0 0 8px var(--vfd-soft);
+}
+
+.preset:focus-visible {
+  outline: 2px solid var(--vfd);
+  outline-offset: 3px;
+}
+
+.noscript {
+  max-width: 1100px;
+  margin: 16px auto 0;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+/* ---------- Narrower screens ---------- */
+
+/* Six presets in a row need about 720 px of display width. */
+@media (max-width: 1099px) {
+  .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .radio {
+    grid-template-columns: 84px minmax(0, 1fr) 84px;
+    gap: 18px 20px;
+    padding: 24px 22px 26px;
+  }
+  .knob { width: 66px; }
+  .model span { display: none; }
+}
+
+/* Phones: one column, no knobs, a speaker strip at the bottom */
+@media (max-width: 640px) {
+  body { padding: 14px 10px 40px; }
+
+  .radio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "top"
+      "display"
+      "presets"
+      "vent";
+    gap: 16px;
+    padding: 20px 14px 18px;
+    border-radius: 22px;
+  }
+
+  .screw { width: 9px; height: 9px; }
+  .screw::after { top: 3.5px; left: 1.5px; right: 1.5px; height: 1.5px; }
+  .screw--tl, .screw--tr { top: 8px; }
+  .screw--bl, .screw--br { bottom: 8px; }
+  .screw--tl, .screw--bl { left: 8px; }
+  .screw--tr, .screw--br { right: 8px; }
+
+  .radio__top { padding: 0 6px; }
+  .brand { font-size: clamp(15px, 5vw, 19px); }
+  /* No knobs, vents or model number: the logo needs the width
+     (and step 4 puts the account button in that corner). */
+  .side, .vent-slots, .model { display: none; }
+
+  .display__glass { gap: 12px; padding: 12px 13px 14px; }
+  .display__status { gap: 6px; font-size: 17px; }
+  .display__clock { font-size: 26px; }
+  .readout__label { font-size: 17px; }
+  .readout__meta { gap: 2px 12px; font-size: 19px; }
+  .dial { height: 52px; }
+
+  .presets { gap: 10px; }
+  .preset { min-height: 58px; padding: 7px 8px 8px; }
+  .preset__label { font-size: 10px; letter-spacing: .04em; }
+
+  .vent {
+    display: block;
+    grid-area: vent;
+    height: 22px;
+    border-radius: 8px;
+  }
+}
+
+/* Very small phones: "SCHEDULED" no longer fits three to a row */
+@media (max-width: 359px) {
+  .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ind:not(.ind--on) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

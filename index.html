@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Release Radio · Release tracker</title>
   <meta name="description" content="A cyberpunk radio for an AI film and music studio's releases: genre stations, their artists, and a status for every release.">
-  <meta name="theme-color" content="#06040c">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2306040c'/%3E%3Cpath d='M9 8v16l12-8z' fill='%23f3e600'/%3E%3Cpath d='M23 8v16M3 16h6M21 16h8' stroke='%23f3e600' stroke-width='3'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#050308">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050308'/%3E%3Cpath d='M9 8v16l12-8z' fill='%23f3e600'/%3E%3Cpath d='M23 8v16M3 16h6M21 16h8' stroke='%23f3e600' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=VT323&display=swap">
@@ -17,33 +17,38 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <canvas class="city" id="city" aria-hidden="true"></canvas>
   <div class="static" id="static" aria-hidden="true"></div>
 
-  <div class="app">
+  <div class="shell">
+    <!-- Wide screens: a sidebar with the stations -->
+    <aside class="side" aria-label="Stations">
+      <a class="logo" href="#/">
+        <svg class="logo__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M9 8v16l12-8z" fill="currentColor"/>
+          <path d="M23 8v16M3 16h6M21 16h8" stroke="currentColor" stroke-width="3"/>
+        </svg>
+        <span class="logo__words"><span class="logo__name">Release Radio</span><span class="logo__sub">Release tracker</span></span>
+      </a>
+      <a class="side__home" href="#/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>
+        Home
+      </a>
+      <h2 class="side__heading">Stations</h2>
+      <ul class="side__list" id="side-stations"></ul>
+      <p class="live"><span class="live__dot" aria-hidden="true"></span>Live <time class="clock">--:--:--</time></p>
+    </aside>
+
+    <!-- Phones: a slim bar on top instead -->
     <header class="topbar">
       <a class="logo" href="#/">
         <svg class="logo__mark" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M9 8v16l12-8z" fill="currentColor"/>
           <path d="M23 8v16M3 16h6M21 16h8" stroke="currentColor" stroke-width="3"/>
         </svg>
-        <span class="logo__words">
-          <span class="logo__name glitch" data-text="Release Radio">Release Radio</span>
-          <span class="logo__sub">Release tracker</span>
-        </span>
+        <span class="logo__words"><span class="logo__name">Release Radio</span><span class="logo__sub">Release tracker</span></span>
       </a>
-      <p class="live"><span class="live__dot" aria-hidden="true"></span>Live <time id="clock">--:--:--</time></p>
+      <p class="live"><span class="live__dot" aria-hidden="true"></span><time class="clock">--:--:--</time></p>
     </header>
-
-    <aside class="booth panel" aria-label="Your host, Rae Diode">
-      <button class="rae" id="rae" type="button" aria-label="Rae Diode, your host. Tap her for another line.">
-        <canvas id="rae-canvas" width="32" height="36"></canvas>
-      </button>
-      <div class="bubble">
-        <p class="bubble__name">Rae Diode <span>· your host</span></p>
-        <p class="bubble__text" id="rae-text"></p>
-      </div>
-    </aside>
 
     <main class="view" id="view" tabindex="-1"></main>
   </div>
@@ -51,6 +56,17 @@
   <div class="ticker" aria-hidden="true">
     <span class="ticker__label">On air</span>
     <div class="ticker__window"><div class="ticker__track" id="ticker-track"></div></div>
+  </div>
+
+  <!-- Rae Diode, the host. mascot.js moves her around the page. -->
+  <div class="rae" id="rae">
+    <div class="rae__bubble">
+      <p class="rae__name">Rae Diode</p>
+      <p class="rae__text"></p>
+    </div>
+    <button class="rae__body" type="button" aria-label="Rae Diode, your host. Tap her for a new line.">
+      <canvas width="34" height="52"></canvas>
+    </button>
   </div>
 
   <noscript><p class="noscript">Release Radio needs JavaScript turned on.</p></noscript>

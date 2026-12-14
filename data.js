@@ -7,11 +7,11 @@ const STATUSES = ['Draft', 'In Review', 'Scheduled', 'Released'];
 
 // Each station is a genre, with its own frequency (MHz) and neon colour.
 const STATIONS = [
-  { id: 'rock',      name: 'Rust FM',       freq: 88.4,  genre: 'Rock',       color: '#ff4d3d', tagline: 'Distortion after dark.' },
-  { id: 'pop',       name: 'Sugar Circuit', freq: 91.7,  genre: 'Pop',        color: '#ff4fd8', tagline: 'Hooks on a loop.' },
-  { id: 'lofi',      name: 'Rain.Loop',     freq: 95.3,  genre: 'Lo-Fi',      color: '#a78bfa', tagline: 'Slow beats for 3 AM.' },
-  { id: 'synthwave', name: 'Chrome Nights', freq: 99.1,  genre: 'Synthwave',  color: '#22d3ee', tagline: 'Drive till sunrise.' },
-  { id: 'film',      name: 'Reel Static',   freq: 104.5, genre: 'Short Film', color: '#b4ff39', tagline: 'Short films, long nights.' },
+  { id: 'rock',      name: 'Rust FM',       freq: 88.1,  genre: 'Rock',       color: '#ff4d3d', tagline: 'Distortion after dark.' },
+  { id: 'pop',       name: 'Sugar Circuit', freq: 92.1,  genre: 'Pop',        color: '#ff4fd8', tagline: 'Hooks on a loop.' },
+  { id: 'lofi',      name: 'Rain.Loop',     freq: 96.3,  genre: 'Lo-Fi',      color: '#a78bfa', tagline: 'Slow beats for 3 AM.' },
+  { id: 'synthwave', name: 'Chrome Nights', freq: 100.3, genre: 'Synthwave',  color: '#22d3ee', tagline: 'Drive till sunrise.' },
+  { id: 'film',      name: 'Reel Static',   freq: 104.7, genre: 'Short Film', color: '#b4ff39', tagline: 'Short films, long nights.' },
 ];
 
 // Three artists per station. The first artist on four of the stations

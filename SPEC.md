@@ -18,7 +18,7 @@ A cyberpunk radio for an AI film & music studio's releases. Each **station is a 
 
 ## Steps
 
-- [ ] **1. Release Radio: Spotify-inspired layout, full-body Rae Diode, station and artist pages** *(second redo of step 1, Ankush's call: a cute full-body mascot who moves around the page, and ideas from Spotify's UI)*
+- [x] **1. Release Radio: Spotify-inspired layout, full-body Rae Diode, station and artist pages** *(second redo of step 1, Ankush's call: a cute full-body mascot who moves around the page, and ideas from Spotify's UI)*
   - **Layout ideas from Spotify, in our own cyberpunk style:** a sidebar listing the stations (desktop), big gradient page headers with huge titles, shelves of cards, numbered track lists, and a bar along the bottom. No Spotify logo, green, fonts, icons or wording.
   - **Rae Diode**, an original, cute, full-body pixel character built in code from parts (head, body, arms, legs), dressed for a cyberpunk party: holographic cropped jacket, neon skirt, glowing platform boots, futuristic light-band headphones. She bops to a beat, walks and jumps along the page's panels, runs to whatever you hover and points at it, cheers when you tune in, follows you as you scroll, and talks with lines built from live data. Tap her for a new line.
   - **Home:** a greeting header with the animated pixel city, quick station tiles, the next-drop countdown, the scanning tuner, and shelves (coming up, fresh drops, artists).

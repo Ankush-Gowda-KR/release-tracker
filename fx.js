@@ -1,15 +1,20 @@
-/* fx.js: the pixel city behind the app (windows flicker, neon signs blink,
-   rain falls) and the burst of static when you tune into a station. */
+/* fx.js: the pixel city in each page's header (windows flicker, neon signs
+   blink, rain falls) and the burst of static when you tune into a station. */
 const FX = (function () {
   'use strict';
 
   const PIXEL = 3; // one city pixel is 3 screen pixels
   const WINDOW_COLOURS = ['#f3e600', '#ffb347', '#00f0ff', '#ff2a8a'];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const canvas = document.getElementById('city');
-  const ctx = canvas.getContext('2d');
   const staticEl = document.getElementById('static');
 
+  // One canvas, moved into whichever header is on screen.
+  const canvas = document.createElement('canvas');
+  canvas.className = 'city';
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d');
+
+  let host = null;
   let width = 0;
   let height = 0;
   let accent = '#ff2a8a'; // neon colour of the current page
@@ -26,8 +31,8 @@ const FX = (function () {
   }
 
   function build() {
-    width = Math.ceil(window.innerWidth / PIXEL);
-    height = Math.ceil(window.innerHeight / PIXEL);
+    width = Math.max(1, Math.ceil(host.clientWidth / PIXEL));
+    height = Math.max(1, Math.ceil(host.clientHeight / PIXEL));
     canvas.width = width;
     canvas.height = height;
 
@@ -38,29 +43,25 @@ const FX = (function () {
     const g = skyline.getContext('2d');
 
     const sky = g.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#04030a');
-    sky.addColorStop(0.6, '#12082a');
-    sky.addColorStop(1, '#250a33');
+    sky.addColorStop(0, '#05030b');
+    sky.addColorStop(0.7, withAlpha(accent, 0.22));
+    sky.addColorStop(1, withAlpha(accent, 0.4));
+    g.fillStyle = '#070410';
+    g.fillRect(0, 0, width, height);
     g.fillStyle = sky;
     g.fillRect(0, 0, width, height);
 
-    for (let i = 0; i < (width * height) / 500; i++) { // stars
-      g.fillStyle = `rgba(255, 255, 255, ${0.15 + random() * 0.35})`;
-      g.fillRect(Math.floor(random() * width), Math.floor(random() * height * 0.45), 1, 1);
+    for (let i = 0; i < (width * height) / 260; i++) { // stars
+      g.fillStyle = `rgba(255, 255, 255, ${0.15 + random() * 0.4})`;
+      g.fillRect(Math.floor(random() * width), Math.floor(random() * height * 0.4), 1, 1);
     }
 
     flickers = [];
     signs = [];
-    buildings(g, random, { colour: '#150a28', low: 0.22, high: 0.5, thin: 5, wide: 12, lit: 0.05, alpha: 0.45 });
-    buildings(g, random, { colour: '#08050f', low: 0.12, high: 0.38, thin: 7, wide: 16, lit: 0.12, alpha: 0.9, signs: true });
+    buildings(g, random, { colour: '#170b2b', low: 0.35, high: 0.8, thin: 5, wide: 12, lit: 0.06, alpha: 0.5 });
+    buildings(g, random, { colour: '#09050f', low: 0.2, high: 0.6, thin: 7, wide: 16, lit: 0.13, alpha: 0.9, signs: true });
 
-    const haze = g.createLinearGradient(0, height * 0.65, 0, height);
-    haze.addColorStop(0, withAlpha(accent, 0));
-    haze.addColorStop(1, withAlpha(accent, 0.28));
-    g.fillStyle = haze;
-    g.fillRect(0, Math.floor(height * 0.65), width, height);
-
-    drops = Array.from({ length: Math.round((width * height) / 110) }, () => ({
+    drops = Array.from({ length: Math.round((width * height) / 90) }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
       speed: 1.2 + Math.random() * 1.8,
@@ -68,7 +69,7 @@ const FX = (function () {
     }));
   }
 
-  // One row of buildings across the screen, with lit windows and neon signs.
+  // One row of buildings across the header, with lit windows and neon signs.
   function buildings(g, random, layer) {
     let x = -Math.floor(random() * 4);
     while (x < width) {
@@ -92,7 +93,7 @@ const FX = (function () {
         }
       }
 
-      if (layer.signs && h > 24 && random() < 0.3) {
+      if (layer.signs && h > 18 && random() < 0.35) {
         signs.push({
           x: x + 1 + Math.floor(random() * Math.max(1, w - 2)),
           y: top + 3,
@@ -151,16 +152,28 @@ const FX = (function () {
 
   function start() {
     cancelAnimationFrame(rafId);
+    if (!host) return;
     build();
     if (reduceMotion.matches) drawFrame(); // one still picture, no rain
     else rafId = requestAnimationFrame(loop);
   }
 
-  // Each station tints the city's haze and signs with its own colour.
-  function setAccent(colour) {
-    if (colour === accent) return;
+  // Rebuild when the header changes width (or a lot of height).
+  const watcher = new ResizeObserver(() => {
+    if (!host) return;
+    const w = Math.ceil(host.clientWidth / PIXEL);
+    const h = Math.ceil(host.clientHeight / PIXEL);
+    if (w !== width || Math.abs(h - height) > 6) start();
+  });
+
+  // Puts the city into a page's header, tinted with that page's colour.
+  function attach(el, colour) {
+    if (host) watcher.unobserve(host);
+    host = el;
     accent = colour;
+    host.prepend(canvas);
     start();
+    watcher.observe(host);
   }
 
   function staticBurst() {
@@ -170,16 +183,7 @@ const FX = (function () {
     staticEl.classList.add('is-on');
   }
 
-  // Rebuild only when the width changes: phones change the height while
-  // scrolling (the address bar hides), and the city shouldn't jump.
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (Math.ceil(window.innerWidth / PIXEL) !== width) start();
-    }, 150);
-  });
   reduceMotion.addEventListener('change', start);
 
-  return { start, setAccent, staticBurst };
+  return { attach, staticBurst };
 })();

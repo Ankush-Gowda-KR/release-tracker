@@ -36,6 +36,7 @@ const Player = (function () {
   let distortion = null;
   let duck = null;         // EDM chords dip on every kick ("sidechain")
   let timer = 0;
+  let fadeTimer = 0;     // ends a preview after its fade-out
   let current = null;      // the track that's loaded
   let playing = false;
   let style = null;
@@ -293,6 +294,7 @@ const Player = (function () {
 
   function stopNotes() {
     clearInterval(timer);
+    clearTimeout(fadeTimer);
     timer = 0;
   }
 
@@ -301,7 +303,7 @@ const Player = (function () {
     const now = ctx.currentTime;
     master.gain.setValueAtTime(master.gain.value, now);
     master.gain.linearRampToValueAtTime(0.0001, now + 1.5);
-    setTimeout(() => {
+    fadeTimer = setTimeout(() => {
       playing = false;
       emit();
     }, 1500);

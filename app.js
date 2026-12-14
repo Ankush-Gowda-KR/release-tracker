@@ -297,8 +297,8 @@
         </div>
       </section>
 
-      <section class="land-end" style="--c:${next ? stationOf(next).color : '#ff2a8a'}">
-        <div class="land-end__panel reveal" data-perch="top" data-perch-phone>
+      <section class="land-end" data-perch="floor" data-perch-phone data-perch-inset="14" style="--c:${next ? stationOf(next).color : '#ff2a8a'}">
+        <div class="land-end__panel reveal">
           <p class="hud">Next drop${next ? ' · ' + esc(stationOf(next).name) : ''}</p>
           <h2 class="land-end__title">${next ? esc(next.title) : 'Nothing scheduled'}</h2>
           ${next ? `<p class="land-end__meta">${esc(artistOf(next).name)} · ${esc(next.format)} · ${formatDate(next.date)}</p>${countdown(next)}` : ''}
@@ -702,8 +702,10 @@
     const button = form.querySelector('[type="submit"]') || form;
     const error = form.querySelector('.auth__error');
     const label = button.textContent;
+    const plain = !button.children.length; // demo buttons hold an avatar, so keep their content
     button.disabled = true;
-    button.textContent = 'One moment…';
+    button.setAttribute('aria-busy', 'true');
+    if (plain) button.textContent = 'One moment…';
     if (error) error.textContent = '';
     try {
       await action();
@@ -711,7 +713,8 @@
       if (error) error.textContent = problem.message;
       else Rae.say(problem.message);
       button.disabled = false;
-      button.textContent = label;
+      button.removeAttribute('aria-busy');
+      if (plain) button.textContent = label;
     }
   }
 
@@ -885,6 +888,12 @@
       bar.classList.toggle('is-playing', playing);
     }
     markPlayButtons();
+    if (!playing) { // the station bars go back to their own bounce
+      view.querySelectorAll('.viz.is-live').forEach((viz) => {
+        viz.classList.remove('is-live');
+        viz.querySelectorAll('i').forEach((bar) => { bar.style.transform = ''; });
+      });
+    }
     Rae.dance(playing, bpm);
     if (playing && track && track.id !== lastAnnounced) {
       lastAnnounced = track.id;

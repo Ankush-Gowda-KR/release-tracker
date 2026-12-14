@@ -1480,7 +1480,7 @@ body.is-landing .view {
 
 @media (max-width: 640px) {
   .rae { --rae-scale: 2; }
-  .rae__bubble { max-width: 168px; }
+  .rae__bubble { max-width: 152px; } /* stays right of the header text */
   .rae__text { font-size: 13px; }
 
   /* Text keeps to the left; Rae and her bubble stand on the right */
@@ -1494,12 +1494,13 @@ body.is-landing .view {
 
   .hero.hero--landing { align-items: flex-start; padding: 96px 18px 120px; }
   .hero--landing .hero__body { max-width: 100%; }
-  .land-sub { max-width: 62%; }
+  .land-sub { max-width: 55%; } /* Rae and her bubble take the right side */
+  .hero--landing .button { padding: 0 14px; font-size: 13px; letter-spacing: .06em; }
 
   .tumble__hud { top: 64px; gap: 10px; }
   .tumble__freq { font-size: 18px; }
   .genre-page { inset: 104px 0 calc(var(--ticker-h) + 16px); width: 92vw; }
-  .genre-page__body { max-width: 100%; }
+  .genre-page__body { max-width: 100%; justify-content: flex-start; } /* leaves the bottom corner free for Rae */
   .genre-page__artists { flex-direction: column; gap: 8px; }
 
   .page { gap: 26px; padding: 16px 12px 34px; }
@@ -1553,6 +1554,8 @@ body.is-landing .view {
 }
 
 @media (max-width: 380px) {
+  .rae__bubble { max-width: 130px; }
+  .hero__title { font-size: clamp(28px, 9vw, 40px); }
   .logo__name { font-size: 15px; letter-spacing: .1em; }
   .topbar .live { font-size: 12px; gap: 6px; }
 }

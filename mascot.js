@@ -208,6 +208,10 @@ const Rae = (function () {
   const BEAT = 500;          // ms per beat (120 BPM); she bops on every beat
   const WALK_SPEED = 260;    // px per second
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Phones have no spare margin, so there she only stands on spots marked
+  // data-perch-phone, where she can't cover buttons or text.
+  const narrow = window.matchMedia('(max-width: 640px)');
+  const allowed = (el) => !narrow.matches || el.hasAttribute('data-perch-phone');
 
   /* ---------- Drawing ---------- */
 
@@ -575,6 +579,10 @@ const Rae = (function () {
   // fx (0–1) is where along the element she stands; each perch has a default.
   function visit(el, text, pose = 'point', fx) {
     if (!el) return;
+    if (!allowed(el)) { // on a phone: answer from where she stands
+      if (text) say(text);
+      return;
+    }
     const target = perchOf(el, fx);
     const goal = spotFor(target);
     if (!goal) return;
@@ -586,7 +594,8 @@ const Rae = (function () {
 
   // A new page: she drops in from above onto its first perch.
   function enter(list) {
-    perches = [...list];
+    perches = [...list].filter(allowed);
+    if (!perches.length) perches = [...list].slice(0, 1);
     if (!perches.length) return;
     const target = perchOf(perches[0]);
     const goal = spotFor(target);

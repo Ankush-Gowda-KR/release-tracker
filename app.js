@@ -217,7 +217,7 @@
   }
 
   function hero(colour, body, extraClass = '') {
-    return `<section class="hero ${extraClass}" data-perch="floor" style="--c:${colour}"><div class="hero__body">${body}</div></section>`;
+    return `<section class="hero ${extraClass}" data-perch="floor" data-perch-phone style="--c:${colour}"><div class="hero__body">${body}</div></section>`;
   }
 
   function countdown(release) {
@@ -286,7 +286,7 @@
         <a class="button button--ghost" href="#/radio">Enter</a>
       </header>
 
-      <section class="hero hero--landing" data-perch="floor" data-perch-inset="58" style="--c:#ff2a8a">
+      <section class="hero hero--landing" data-perch="floor" data-perch-phone data-perch-inset="58" style="--c:#ff2a8a">
         <div class="hero__body">
           <p class="hud">CH-00 // live from the studio</p>
           <h1 class="land-title glitch" data-text="Release Radio">Release Radio</h1>
@@ -308,7 +308,7 @@
       </section>
 
       <section class="land-end" style="--c:${next ? stationOf(next).color : '#ff2a8a'}">
-        <div class="land-end__panel reveal" data-perch="top">
+        <div class="land-end__panel reveal" data-perch="top" data-perch-phone>
           <p class="hud">Next drop${next ? ' · ' + esc(stationOf(next).name) : ''}</p>
           <h2 class="land-end__title">${next ? esc(next.title) : 'Nothing scheduled'}</h2>
           ${next ? `<p class="land-end__meta">${esc(artistOf(next).name)} · ${esc(next.format)} · ${formatDate(next.date)}</p>${countdown(next)}` : ''}
@@ -326,7 +326,7 @@
     const list = releasesOn(station.id);
     const next = nextDrop(list);
     return `
-      <article class="genre-page" data-perch="top" data-index="${index}" style="--c:${station.color}; z-index:${STATIONS.length - index}">
+      <article class="genre-page" data-perch="floor" data-perch-phone data-perch-inset="12" data-perch-x="0.84" data-index="${index}" style="--c:${station.color}; z-index:${STATIONS.length - index}">
         <span class="genre-page__art">${coverArt('genre-' + station.id, station.color, '')}</span>
         <span class="genre-page__ghost" aria-hidden="true">${esc(station.name)}</span>
         <div class="genre-page__body">
@@ -553,7 +553,7 @@
         ${shelf('More on ' + esc(station.name), others.map(artistCard))}
       </div>`;
 
-    if (!releaseId) Rae.setLines(() => artistLines(artist, station, upcoming, past));
+    Rae.setLines(() => artistLines(artist, station, upcoming, past)); // highlight() replaces these if the release exists
   }
 
   // Scrolls to one release on the artist page, flashes it, and sends Rae there.

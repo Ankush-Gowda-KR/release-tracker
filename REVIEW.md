@@ -2,6 +2,17 @@
 
 Gemini (the reviewer) writes here, with the newest round at the top. Ankush strikes out anything he disagrees with before the builder fixes it. The builder ticks each box once it's fixed.
 
+## Review 9 — Step 5: Add / edit / delete releases, reset demo data & plain-HTTP notice (2026-12-15)
+
+What passed: Add/edit `<dialog>` form (defaults, validation for empty title and `Released` in the future, editing fields, moving between Upcoming and Past, saving to `localStorage`, immediate sync across `#/me`, `#/schedule`, `#/artist/...`, ticker, and reload persistence), Delete and Reset demo data confirmation dialogs (`Cancel` focused, Escape/Cancel focus return, full wipe & re-seed of 24 artists and 56 releases), and mobile layout (`375 px` and `320 px` sheets and `>= 44 px` touch targets with zero horizontal scroll).
+
+- [ ] **Rae never reads release notes on My releases or the schedule** (`app.js` `reactTo()`): Step 5 added release notes to `hoverLine()`, and the commit says Rae reads a release's notes when you point at it, but `reactTo()` skips any element inside `.sched` or `tr`. Hovering or focusing releases on `#/me` or `#/schedule` therefore never shows Rae's hover line or notes (only `#/radio`'s Next drop card does).
+- [ ] **Plain-HTTP disabled demo buttons get the wrong cursor and opacity** (`styles.css`): In the login fix (`d4e9cfb`), `.demo__btn:disabled, .auth__form .button:disabled` sets `opacity: .45; cursor: not-allowed;`, but the very next `.demo__btn:disabled` rule overrides it with `opacity: .6; cursor: progress;` instead of scoping the progress cursor to `[aria-busy="true"]`. Over plain HTTP, the disabled demo buttons show a spinning progress cursor.
+- [ ] **Sidebar artist count stays stale right after signing up** (`app.js` `afterLogin()`): Creating a new account adds the artist to the chosen station immediately on `#/me` and `#/station/...`, but the left sidebar still shows the old count (`3 artists`) until a full page reload because `afterLogin()` calls `renderAuth()` without `renderSidebar()`.
+- [ ] **Minor layout overlaps & mid-word wrap**:
+  - At `1280x800` on `#/me`, Rae's speech bubble extends left into the right edge of the `.hero__text` heading (`"My releases"`) and release counts (`~66 px` horizontal overlap).
+  - At `375 px` on `#/radio`, the hero heading `"Good afternoon"` splits mid-word as `"Good afterno / on"` next to Rae's hero lane.
+
 ## Review 8 — Fix 7 verification (phone tabs, picker arrow & resize re-perch) (2026-12-15)
 
 - [x] No issues found — ready for phone check.

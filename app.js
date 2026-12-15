@@ -276,6 +276,8 @@
     view.classList.add('view--enter');
     if (!releaseId) window.scrollTo(0, 0);
 
+    fitTitle();
+    if (document.fonts) document.fonts.ready.then(fitTitle); // again once the display font is in
     FX.attach(view.querySelector('.hero'), colour);
     FX.watchReveals(view);
     markPlayButtons();
@@ -283,6 +285,28 @@
     Rae.enter(view.querySelectorAll('[data-perch]'));
     if (releaseId) highlight(releaseId);
   }
+
+  // A long word in a big header ("afternoon", "Bubblegum") can be wider than
+  // the header's column on a phone, and the browser would break it mid-word.
+  // Instead the header shrinks, a pixel at a time, until its longest word fits.
+  function fitTitle() {
+    const title = view.querySelector('.hero__title');
+    if (!title) return;
+    title.style.fontSize = '';
+    title.style.overflowWrap = 'normal'; // let a too-long word stick out, so it can be measured
+    let size = parseFloat(getComputedStyle(title).fontSize);
+    while (title.scrollWidth > title.clientWidth + 1 && size > 18) {
+      size -= 1;
+      title.style.fontSize = size + 'px';
+    }
+    title.style.overflowWrap = ''; // and if one still can't fit at 18 px, break it after all
+  }
+
+  let fitTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitTitle, 150);
+  });
 
   /* The landing page: an intro over the city, then the genres as a stack of
      pages that tumble away as you scroll, then a way into the radio. */
@@ -740,6 +764,7 @@
 
   function afterLogin(me, isNew) {
     renderAuth();
+    renderSidebar(); // a sign-up adds an artist to a station's count
     Rae.cheer(isNew ? `Welcome to the radio, ${me.name}!` : `Welcome back, ${me.name}!`);
     location.hash = loginReturn || '#/me';
     loginReturn = '';
@@ -1325,10 +1350,18 @@
   function reactTo(event) {
     if (event.type === 'pointerover' && event.pointerType !== 'mouse') return; // on phones, taps just navigate
     const el = event.target.closest('[data-station], [data-release], [data-artist], [data-shuffle]');
-    if (!el || el === hovered || !view.contains(el) || el.closest('.genre-page, tr, .sched')) return;
+    if (!el || el === hovered || !view.contains(el) || el.closest('.genre-page')) return;
     hovered = el;
     clearTimeout(hoverTimer);
+    // In long lists (track lists, the schedule) she reads out the row you
+    // rest on, notes and all, from where she stands, instead of running to
+    // every row the mouse passes.
+    const inList = Boolean(el.closest('tr, .sched'));
     hoverTimer = setTimeout(() => {
+      if (inList) {
+        Rae.say(hoverLine(el));
+        return;
+      }
       const panel = el.closest('.tuner-panel');
       if (panel) { // on the tuner she walks along the panel to the station
         const p = panel.getBoundingClientRect();
@@ -1337,7 +1370,7 @@
       } else {
         Rae.visit(el.closest('[data-perch]') || el, hoverLine(el));
       }
-    }, 170);
+    }, inList ? 450 : 170);
   }
 
   view.addEventListener('pointerover', reactTo);

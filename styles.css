@@ -367,7 +367,7 @@ button:focus-visible {
   gap: 26px;
 }
 
-.hero__text { min-width: 0; }
+.hero__text { min-width: 0; max-width: 100%; } /* never wider than its column, even for one long word */
 
 .hero__title {
   margin: 10px 0 10px;
@@ -1754,7 +1754,7 @@ body.is-landing .view {
 .demo__btn:disabled,
 .auth__form .button:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: grayscale(.6); }
 .demo__off { margin: -6px 0 14px; font-size: 14px; font-weight: 700; color: #ffd9a0; }
-.demo__btn:disabled { opacity: .6; cursor: progress; }
+.demo__btn[aria-busy="true"] { opacity: .6; cursor: progress; } /* logging in */
 .demo__btn .art { flex: none; width: 44px; height: 44px; border-radius: 50%; }
 .demo__btn span { display: grid; min-width: 0; }
 .demo__btn b { font-weight: 800; }
@@ -2014,7 +2014,8 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
 /* Wide screens: a lane down the right of each page where Rae walks,
    so she stands beside things instead of on top of them */
 @media (min-width: 1180px) {
-  .page { padding-right: 210px; }
+  .page,
+  .hero:not(.hero--landing) { padding-right: 210px; }
   .rae.in-lane .rae__bubble { max-width: 190px; }
 }
 

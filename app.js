@@ -3,6 +3,8 @@
      #/radio                   the radio dashboard
      #/station/<id>            a station (genre)
      #/artist/<id>[/<release>] an artist, optionally with one release highlighted
+     #/schedule[/<preset>]     every release, with search and filters (presets:
+                               upcoming, past, mine or a station id)
    It also runs the live parts (clock, tuner, countdown, ticker, the tumbling
    pages) and tells Rae what to do on each page. */
 (function () {
@@ -28,13 +30,15 @@
 
   const artistOf = (release) => artistById(release.artist);
   const stationOf = (release) => stationById(artistOf(release).station);
-  const isUpcoming = (release) => release.status !== 'Released' && daysFromToday(release.date, today) >= 0;
+  const isOut = (release) => release.status === 'Released';
+  const isUpcoming = (release) => !isOut(release); // not out yet, even if its date has passed
+  const isOverdue = (release) => !isOut(release) && daysFromToday(release.date, today) < 0;
   const soonestFirst = (a, b) => a.date.localeCompare(b.date);
   const latestFirst = (a, b) => b.date.localeCompare(a.date);
   const releasesOn = (stationId) => releases.filter((r) => artistOf(r).station === stationId);
   const releasesBy = (artistId) => releases.filter((r) => r.artist === artistId);
   const artistsOn = (stationId) => ARTISTS.filter((a) => a.station === stationId);
-  const nextDrop = (list) => list.filter(isUpcoming).sort(soonestFirst)[0];
+  const nextDrop = (list) => list.filter((r) => isUpcoming(r) && !isOverdue(r)).sort(soonestFirst)[0];
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
   const tone = (status) => 'tone--' + status.toLowerCase().replace(' ', '-');
   const two = (n) => String(n).padStart(2, '0');
@@ -43,6 +47,9 @@
   function formatDate(isoDate) {
     return parseISODate(isoDate).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   }
+
+  // "in 3 days", or "overdue · 2 days ago" for a release that's late.
+  const whenLabel = (release) => (isOverdue(release) ? 'overdue · ' : '') + whenText(release.date);
 
   function whenText(isoDate) {
     const days = daysFromToday(isoDate, today);
@@ -148,12 +155,22 @@
       </a>`;
   }
 
-  function shelf(title, cards) {
+  function shelf(title, cards, more) {
     return `
       <section class="shelf">
-        <h2 class="shelf__title reveal">${title}</h2>
+        ${sectionHead(title, more)}
         <div class="shelf__row">${cards.join('')}</div>
       </section>`;
+  }
+
+  // A section title, with a "See all" link to the schedule if it has one.
+  function sectionHead(title, more) {
+    if (!more) return `<h2 class="shelf__title reveal">${title}</h2>`;
+    return `
+      <div class="shelf__head reveal">
+        <h2 class="shelf__title">${title}</h2>
+        <a class="more-link" href="${more}" aria-label="See all: ${title}, on the schedule">See all</a>
+      </div>`;
   }
 
   // A numbered list of releases, like a track list.
@@ -166,10 +183,10 @@
           ${showArtist
             ? `<a class="tracks__link" href="#/artist/${r.artist}/${r.id}"><span class="tracks__title">${esc(r.title)}</span><span class="tracks__artist">${esc(artistOf(r).name)}</span></a>`
             : `<span class="tracks__title">${esc(r.title)}</span>`}
-          <span class="tracks__when-sm">${formatDate(r.date)} · ${whenText(r.date)}</span>
+          <span class="tracks__when-sm">${formatDate(r.date)} · ${whenLabel(r)}</span>
         </td>
         <td class="tracks__format">${esc(r.format)}</td>
-        <td class="tracks__when">${formatDate(r.date)}<small>${whenText(r.date)}</small></td>
+        <td class="tracks__when">${formatDate(r.date)}<small>${whenLabel(r)}</small></td>
         <td class="tracks__status"><span class="status ${tone(r.status)}">${r.status}</span></td>
       </tr>`).join('');
     return `
@@ -224,11 +241,15 @@
 
     const [, page, id, releaseId] = (location.hash || '#/').match(/^#\/?([\w-]*)\/?([\w-]*)\/?([\w-]*)/) || [];
     let colour = '#ff2a8a';
+    if (page !== 'login') loginReturn = '';
     document.body.classList.toggle('is-landing', !page);
     if (!page) {
       leavePage = landingPage();
     } else if (page === 'radio') {
       leavePage = radioPage();
+    } else if (page === 'schedule') {
+      colour = '#9d8cff';
+      leavePage = schedulePage(id);
     } else if (page === 'login') {
       loginPage();
     } else if (page === 'me') {
@@ -427,8 +448,8 @@
         <nav class="quick reveal" aria-label="Stations">${STATIONS.map(quickTile).join('')}${shuffleTile()}</nav>
         ${dropPanel(next)}
         ${tunerPanel()}
-        ${shelf('Coming up', upcoming.slice(0, 6).map(releaseCard))}
-        ${shelf('Fresh drops', fresh.slice(0, 6).map(releaseCard))}
+        ${shelf('Coming up', upcoming.slice(0, 6).map(releaseCard), '#/schedule/upcoming')}
+        ${shelf('Fresh drops', fresh.slice(0, 6).map(releaseCard), '#/schedule/past')}
         ${shelf('Artists on air', spotlight.slice(0, 6).map(artistCard))}
       </div>`;
 
@@ -515,7 +536,7 @@
           <a class="seek seek--next" href="#/station/${next.id}" style="--c:${next.color}"><small>${next.freq} · Seek ▶</small>${esc(next.name)}</a>
         </div>
         ${shelf('Artists', artists.map(artistCard))}
-        <section class="list-section"><h2 class="shelf__title reveal">Coming up</h2>${trackTable(upcoming, `Coming up on ${station.name}`, true)}</section>
+        <section class="list-section">${sectionHead('Coming up', '#/schedule/' + station.id)}${trackTable(upcoming, `Coming up on ${station.name}`, true)}</section>
         <section class="list-section"><h2 class="shelf__title reveal">Already out</h2>${trackTable(past, `Already out on ${station.name}`, true)}</section>
       </div>`;
 
@@ -586,7 +607,7 @@
       else link.removeAttribute('aria-current');
     });
     document.querySelectorAll('.side__home').forEach((link) => {
-      if (page === 'radio') link.setAttribute('aria-current', 'page');
+      if (link.getAttribute('href') === '#/' + page) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
   }
@@ -659,6 +680,7 @@
           <p class="hero__meta">${esc(artist.name)} · ${esc(station.name)} ${station.freq} · ${upcoming.length} coming · ${past.length} out</p>
           <div class="hero__actions">
             ${playButton('artist', artist.id, `Play a preview of ${artist.name}`, 'Play preview')}
+            <a class="button" href="#/schedule/mine">Move them along</a>
             <a class="button button--ghost" href="#/artist/${artist.id}">My public page</a>
           </div>
         </div>`, 'hero--media')}
@@ -691,10 +713,13 @@
     });
   }
 
+  let loginReturn = ''; // a page that sent you to log in, to go back to afterwards
+
   function afterLogin(me, isNew) {
     renderAuth();
     Rae.cheer(isNew ? `Welcome to the radio, ${me.name}!` : `Welcome back, ${me.name}!`);
-    location.hash = '#/me';
+    location.hash = loginReturn || '#/me';
+    loginReturn = '';
   }
 
   // Runs a login or sign-up, with a busy button and an inline error.
@@ -741,6 +766,8 @@
       });
       return;
     }
+    const back = event.target.closest('[data-return]');
+    if (back) loginReturn = back.dataset.return;
     const demo = event.target.closest('[data-demo]');
     if (demo) {
       const account = api.demoUsers.find((d) => d.email === demo.dataset.demo);
@@ -752,8 +779,261 @@
         renderAuth();
         Rae.say('Logged out. Come back soon!');
         if (location.hash === '#/me') location.hash = '#/radio';
+        else if (location.hash.startsWith('#/schedule')) route(); // hide the step buttons
       });
     }
+  });
+
+  /* ---------- The schedule (step 3): every release, filters, status steps ---------- */
+
+  // What the schedule is filtered by. It stays while you browse; a preset
+  // link (#/schedule/upcoming, /past, /mine or /<station>) starts afresh.
+  const NO_FILTERS = { q: '', when: 'all', status: 'all', station: 'all', mine: false };
+  const filters = { ...NO_FILTERS };
+  const isFiltered = () => Object.keys(NO_FILTERS).some((key) => filters[key] !== NO_FILTERS[key]);
+  const rowArt = new Map(); // each release's cover, drawn once and reused as the list redraws
+  let filterLineTimer = 0;
+
+  function applyPreset(preset) {
+    Object.assign(filters, NO_FILTERS);
+    if (preset === 'upcoming' || preset === 'past') filters.when = preset;
+    else if (preset === 'mine') filters.mine = true;
+    else if (stationById(preset)) filters.station = preset;
+  }
+
+  // Does a release pass the filters? withStatus = false leaves the status
+  // filter out, so each status chip can show how many it would match.
+  function passes(release, me, withStatus = true) {
+    const q = filters.q.trim().toLowerCase();
+    const station = stationOf(release);
+    if (q && ![release.title, artistOf(release).name, station.name].some((text) => text.toLowerCase().includes(q))) return false;
+    if (filters.when === 'upcoming' && !isUpcoming(release)) return false;
+    if (filters.when === 'past' && !isOut(release)) return false;
+    if (filters.station !== 'all' && station.id !== filters.station) return false;
+    if (filters.mine && !(me && release.artist === me.artist)) return false;
+    return !withStatus || filters.status === 'all' || release.status === filters.status;
+  }
+
+  // Escapes text and marks the part that matches the search. It works on the
+  // plain text and escapes each piece, so a match can't split an &amp; apart.
+  function marked(text) {
+    const q = filters.q.trim().toLowerCase();
+    const at = q ? text.toLowerCase().indexOf(q) : -1;
+    if (at < 0) return esc(text);
+    return `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + q.length))}</mark>${esc(text.slice(at + q.length))}`;
+  }
+
+  function schedulePage(preset) {
+    const me = api.currentUser();
+    if (preset) applyPreset(preset);
+    if (!me) filters.mine = false;
+    document.title = 'Schedule · Release Radio';
+    const coming = releases.filter(isUpcoming).length;
+    const chip = (filter, value, label, extra = '') =>
+      `<button class="chip ${extra}" type="button" data-filter="${filter}" data-value="${value}" aria-pressed="false">${label}</button>`;
+
+    view.innerHTML = `
+      ${hero('#9d8cff', `
+        <p class="hud">The tracker · ${releases.length} releases on file</p>
+        <h1 class="hero__title glitch" data-text="Schedule">Schedule</h1>
+        <p class="hero__meta">${coming} upcoming · ${releases.length - coming} out · Draft → In Review → Scheduled → Released</p>`, 'hero--schedule')}
+      <div class="page">
+        <section class="panel sched-tools reveal" aria-label="Search and filters" data-perch="top">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span class="sr-only">Search releases</span>
+            <input id="sched-q" type="search" placeholder="Search a title, artist or genre" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="sched-tools__row">
+            <div class="seg" role="group" aria-label="Upcoming or past">
+              ${[['all', 'All'], ['upcoming', 'Upcoming'], ['past', 'Past']].map(([value, label]) =>
+                `<button type="button" data-filter="when" data-value="${value}" aria-pressed="false">${label}</button>`).join('')}
+            </div>
+            <label class="pick">
+              <span class="sr-only">Station</span>
+              <select id="sched-station">
+                <option value="all">All stations</option>
+                ${STATIONS.map((s) => `<option value="${s.id}">${esc(s.name)} · ${s.freq}</option>`).join('')}
+              </select>
+            </label>
+            ${me ? chip('mine', 'mine', 'Only mine', 'chip--mine') : ''}
+          </div>
+          <div class="chips" role="group" aria-label="Status">
+            ${chip('status', 'all', 'All <b></b>')}${STATUSES.map((s) => chip('status', s, `${s} <b></b>`, tone(s))).join('')}
+          </div>
+          <p class="sched-tools__foot">
+            <span id="sched-count" aria-live="polite"></span>
+            <button class="link-button" type="button" data-clear>Clear filters</button>
+          </p>
+        </section>
+        ${me ? '' : `
+        <p class="hint reveal">Each artist moves their own releases along, one step at a time.
+          <a class="button button--ghost" href="#/login" data-return="#/schedule">Log in as a demo artist</a></p>`}
+        <div class="sched-results" id="sched-results" tabindex="-1"></div>
+      </div>`;
+
+    syncControls();
+    renderSchedule({ animate: true });
+    Rae.setLines(scheduleLines);
+    return () => clearTimeout(filterLineTimer);
+  }
+
+  // Makes the controls show the filters (after a preset, or Clear).
+  function syncControls() {
+    const input = byId('sched-q');
+    if (input && input.value !== filters.q) input.value = filters.q;
+    const select = byId('sched-station');
+    if (select) select.value = filters.station;
+    view.querySelectorAll('[data-filter]').forEach((button) => {
+      const { filter, value } = button.dataset;
+      button.setAttribute('aria-pressed', String(filter === 'mine' ? filters.mine : filters[filter] === value));
+    });
+  }
+
+  // Draws the matching releases, split into Upcoming and Past, and returns them.
+  function renderSchedule({ animate = false, moved = '' } = {}) {
+    const results = byId('sched-results');
+    if (!results) return [];
+    const me = api.currentUser();
+    const pool = releases.filter((r) => passes(r, me, false));
+    const shown = pool.filter((r) => filters.status === 'all' || r.status === filters.status);
+
+    view.querySelectorAll('[data-filter="status"]').forEach((chip) => {
+      const value = chip.dataset.value;
+      chip.querySelector('b').textContent = value === 'all' ? pool.length : pool.filter((r) => r.status === value).length;
+    });
+    byId('sched-count').textContent = `Showing ${shown.length} of ${plural(releases.length, 'release')}`;
+    view.querySelector('.sched-tools [data-clear]').hidden = !isFiltered();
+
+    const upcoming = shown.filter(isUpcoming).sort(soonestFirst);
+    const past = shown.filter(isOut).sort(latestFirst);
+    results.classList.toggle('is-quiet', !animate); // no entrance while you type
+    results.innerHTML = shown.length
+      ? schedSection('Upcoming', 'soonest first', upcoming, me, moved) + schedSection('Past', 'latest first', past, me, moved)
+      : `<div class="sched-empty">
+          <b>No releases match.</b>
+          <p>Try another search, or clear the filters.</p>
+          <button class="button button--ghost" type="button" data-clear>Clear filters</button>
+        </div>`;
+    return shown;
+  }
+
+  function schedSection(title, order, list, me, moved) {
+    if (!list.length) return '';
+    return `
+      <section class="sched-section" aria-label="${title}">
+        <h2 class="sched-section__title">${title} <small>${plural(list.length, 'release')} · ${order}</small></h2>
+        <ol class="sched">${list.map((r, i) => schedRow(r, me, i, moved)).join('')}</ol>
+      </section>`;
+  }
+
+  // One release: cover, title, artist, station, format, date, status and its
+  // step along the pipeline, plus the next-step button if it's yours.
+  function schedRow(release, me, index, moved) {
+    const station = stationOf(release);
+    const step = STATUSES.indexOf(release.status);
+    const next = api.nextStatus(release.status);
+    const mine = Boolean(me && release.artist === me.artist);
+    if (!rowArt.has(release.id)) rowArt.set(release.id, coverArt(release.id, station.color, ''));
+    const button = mine && next
+      ? `<button class="step-btn ${tone(next)}" type="button" data-advance="${release.id}" aria-label="Move ${esc(release.title)} to ${next}">${next === 'Released' ? 'Release now' : '→ ' + next}</button>`
+      : '';
+    return `
+      <li class="sched-row${mine ? ' is-mine' : ''}${release.id === moved ? ' is-moved' : ''}" data-release="${release.id}" style="--c:${station.color}; --i:${Math.min(index, 10)}">
+        <a class="sched-row__main" href="#/artist/${release.artist}/${release.id}">
+          <span class="sched-row__art">${rowArt.get(release.id)}</span>
+          <span class="sched-row__text">
+            <span class="sched-row__title">${marked(release.title)}</span>
+            <span class="sched-row__sub">${marked(artistOf(release).name)} · <span class="sched-row__station">${marked(station.name)}</span> · ${esc(release.format)}</span>
+          </span>
+        </a>
+        <span class="sched-row__when">${formatDate(release.date)}<small${isOverdue(release) ? ' class="is-late"' : ''}>${whenLabel(release)}</small></span>
+        <span class="sched-row__status">
+          <span class="status ${tone(release.status)}">${release.status}</span>
+          <span class="pipe ${tone(release.status)}" role="img" aria-label="Step ${step + 1} of ${STATUSES.length}">${STATUSES.map((s, i) =>
+            `<i${i < step ? ' class="is-done"' : i === step ? ' class="is-done is-now"' : ''}></i>`).join('')}</span>
+        </span>${button ? `
+        <span class="sched-row__act">${button}</span>` : ''}
+      </li>`;
+  }
+
+  function filtersChanged(animate) {
+    syncControls();
+    const shown = renderSchedule({ animate });
+    if (animate) {
+      const results = byId('sched-results');
+      results.classList.remove('is-swapping');
+      void results.offsetWidth; // restart the fade-in
+      results.classList.add('is-swapping');
+    }
+    clearTimeout(filterLineTimer); // Rae sums up once you stop typing or clicking
+    filterLineTimer = setTimeout(() => Rae.say(filterLine(shown)), 700);
+  }
+
+  function filterLine(shown) {
+    if (!shown.length) return 'Nothing on the dial for that. Clear a filter and try again.';
+    const what = shown.length === 1 ? '1 release matches' : `${shown.length} releases match`;
+    const soonest = shown.filter((r) => isUpcoming(r) && !isOverdue(r)).sort(soonestFirst)[0];
+    return soonest ? `${what}. Soonest: ${soonest.title}, ${whenText(soonest.date)}.` : `${what}.`;
+  }
+
+  // The next-step button: the backend checks it's yours and saves it, then
+  // the schedule, the ticker and Rae's lines all use the new status.
+  async function advance(button) {
+    const id = button.dataset.advance;
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const updated = await api.advanceStatus(id, today);
+      const at = releases.findIndex((r) => r.id === id);
+      if (at >= 0) releases[at] = updated;
+      renderTicker();
+      renderSchedule({ moved: id });
+      const row = view.querySelector(`.sched-row[data-release="${id}"]`);
+      const focusTo = row ? row.querySelector('[data-advance]') || row.querySelector('a') : byId('sched-results');
+      if (focusTo) focusTo.focus({ preventScroll: true }); // keyboard users keep their place
+      if (row && updated.status === 'Released') row.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      Rae.cheer(advanceLine(updated));
+    } catch (problem) {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      Rae.say(problem.message);
+    }
+  }
+
+  function advanceLine(release) {
+    if (release.status === 'In Review') return `${release.title} is in review. Fingers crossed!`;
+    if (release.status === 'Scheduled') return `${release.title} is scheduled for ${formatDate(release.date)}, ${whenText(release.date)}.`;
+    return `${release.title} is out now! It's moved to Past.`;
+  }
+
+  // The schedule's controls. The page is redrawn on each visit, so listen on the view.
+  view.addEventListener('input', (event) => {
+    if (event.target.id !== 'sched-q') return;
+    filters.q = event.target.value;
+    filtersChanged(false);
+  });
+
+  view.addEventListener('change', (event) => {
+    if (event.target.id !== 'sched-station') return;
+    filters.station = event.target.value;
+    filtersChanged(true);
+  });
+
+  view.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-filter], [data-clear], [data-advance]');
+    if (!button) return;
+    if (button.dataset.advance) {
+      advance(button);
+      return;
+    }
+    const { filter, value } = button.dataset;
+    if (button.hasAttribute('data-clear')) Object.assign(filters, NO_FILTERS);
+    else if (filter === 'mine') filters.mine = !filters.mine;
+    else if (filter === 'status' && value !== 'all' && filters.status === value) filters.status = 'all'; // tap again to undo
+    else filters[filter] = value;
+    filtersChanged(true);
   });
 
   /* ---------- Rae's lines, built from the live data ---------- */
@@ -770,7 +1050,7 @@
 
   function radioLines() {
     const next = nextDrop(releases);
-    const thisWeek = releases.filter((r) => isUpcoming(r) && daysFromToday(r.date, today) <= 7).length;
+    const thisWeek = releases.filter((r) => isUpcoming(r) && daysFromToday(r.date, today) >= 0 && daysFromToday(r.date, today) <= 7).length;
     const inReview = releases.filter((r) => r.status === 'In Review').length;
     const latest = releases.filter((r) => r.status === 'Released').sort(latestFirst)[0];
     const busiest = STATIONS
@@ -807,6 +1087,20 @@
     ].filter(Boolean);
   }
 
+  function scheduleLines() {
+    const me = api.currentUser();
+    const count = (status) => releases.filter((r) => r.status === status).length;
+    const late = releases.filter(isOverdue).length;
+    const next = nextDrop(releases);
+    return [
+      `The whole schedule: ${count('Draft')} drafts, ${count('In Review')} in review, ${count('Scheduled')} scheduled, ${count('Released')} out.`,
+      next ? `Next drop: ${next.title} by ${artistOf(next).name}, ${whenText(next.date)}.` : 'No drops scheduled. Suspiciously quiet.',
+      late ? `${plural(late, 'release')} overdue. Someone check the mix.` : '',
+      me ? `Your releases have a next-step button, ${me.name}. One tap moves them along.` : 'Log in as an artist to move your own releases along.',
+      'Search by title, artist or genre, or filter by status and station.',
+    ].filter(Boolean);
+  }
+
   // What Rae says when she runs over to something you're hovering.
   function hoverLine(el) {
     if (el.hasAttribute('data-shuffle')) return "Can't choose? Hit shuffle and I'll pick a station.";
@@ -831,7 +1125,7 @@
   function reactTo(event) {
     if (event.type === 'pointerover' && event.pointerType !== 'mouse') return; // on phones, taps just navigate
     const el = event.target.closest('[data-station], [data-release], [data-artist], [data-shuffle]');
-    if (!el || el === hovered || !view.contains(el) || el.closest('.genre-page, tr')) return;
+    if (!el || el === hovered || !view.contains(el) || el.closest('.genre-page, tr, .sched')) return;
     hovered = el;
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => {
@@ -1074,7 +1368,7 @@
       .sort(latestFirst)
       .map((r) => ({ r, tag: 'On air' }));
     const soon = releases.filter(isUpcoming).sort(soonestFirst).slice(0, 8)
-      .map((r) => ({ r, tag: whenText(r.date) }));
+      .map((r) => ({ r, tag: isOverdue(r) ? 'Overdue' : whenText(r.date) }));
     const items = [...recent, ...soon].map(({ r, tag }) => `
       <span class="tick"><b class="${tone(r.status)}">${esc(tag)}</b> ${esc(r.title)} <em>${esc(artistOf(r).name)}</em></span>`).join('');
     const track = byId('ticker-track');

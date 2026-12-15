@@ -187,12 +187,17 @@ const Rae = (function () {
     if (!target || !target.el.isConnected) return null;
     const r = target.el.getBoundingClientRect();
     if (!r.width) return null;
-    const left = target.edge === 'lane' // in her lane, level with the thing
+    const left = target.lane // in her lane down the right of the page
       ? target.el.closest('.view').getBoundingClientRect().right - size.w - 18
       : clamp(r.left + target.fx * r.width - size.w / 2, 0, document.documentElement.clientWidth - size.w);
-    // Her perch never carries her off screen: at worst she hovers at the edge
-    // in her beam until she can jump somewhere better (see keepInView).
-    const top = clamp(standsAt(target) - size.h, ceiling(), window.innerHeight - size.h - 44);
+    // In her lane (wide screens) and on the landing, her perch never carries
+    // her off screen: at worst she hovers at the edge in her beam until she
+    // can jump somewhere better (see keepInView). On a phone's other pages she
+    // lives in the header and scrolls away with it, so she never sits on the list.
+    let top = standsAt(target) - size.h;
+    if (target.lane || document.body.classList.contains('is-landing')) {
+      top = clamp(top, ceiling(), window.innerHeight - size.h - 44);
+    }
     return { x: left + window.scrollX, y: top + window.scrollY };
   }
 
@@ -204,11 +209,16 @@ const Rae = (function () {
     return target.edge === 'floor' ? r.bottom - (Number(target.el.dataset.perchInset) || 6) : r.top + 4;
   }
 
+  // On wide screens, pages with content (.page) keep her to her lane: beside
+  // the content, level with it, or on the header's floor at the lane's spot,
+  // so she never walks over a title. The landing has no lane; she stands in
+  // its genre pages instead.
   function perchOf(el, fx) {
-    const inLane = wide.matches && el.closest('.page');
-    const edge = inLane ? 'lane' : el.dataset.perch === 'floor' ? 'floor' : 'top';
+    const view = el.closest('.view');
+    const lane = Boolean(wide.matches && view && view.querySelector('.page'));
+    const edge = lane && el.closest('.page') ? 'lane' : el.dataset.perch === 'floor' ? 'floor' : 'top';
     const preferred = Number(el.dataset.perchX) || 0.84;
-    return { el, edge, fx: fx ?? preferred };
+    return { el, edge, lane, fx: fx ?? preferred };
   }
 
   /* ---------- Moving ---------- */
@@ -275,7 +285,12 @@ const Rae = (function () {
     const elapsed = Math.min(64, now - (lastTick || now));
     lastTick = now;
     const goal = spotFor(perch);
-    if (!goal) return;
+    if (!goal) {
+      // What she stood on was redrawn away: hop to something still there.
+      const alive = perch && !perch.el.isConnected && perches.find((el) => el.isConnected);
+      if (alive) moveTo(perchOf(alive));
+      return;
+    }
 
     if (mode === 'jump') {
       const t = Math.min(1, (now - jump.start) / jump.duration);
@@ -372,7 +387,7 @@ const Rae = (function () {
     if (reduceMotion.matches || dancing || now - lastMove < wanderAfter) return;
     wanderAfter = 9000 + Math.random() * 6000;
     const visible = perches.filter(isVisible);
-    if (visible.length > 1 && (perch.edge === 'lane' || Math.random() < 0.45)) { // her lane has no length to walk along
+    if (visible.length > 1 && (perch.lane || Math.random() < 0.45)) { // her lane has no length to walk along
       const others = visible.filter((el) => el !== perch.el);
       moveTo(perchOf(others[Math.floor(Math.random() * others.length)]), { pose: 'wave', hold: 900 });
     } else {
@@ -483,24 +498,24 @@ const Rae = (function () {
 
   // Keeps the speech bubble above her head and inside the screen.
   function placeBubble() {
-    const inLane = Boolean(perch && perch.edge === 'lane');
+    const inLane = Boolean(perch && perch.lane);
     root.classList.toggle('in-lane', inLane); // a narrower bubble that fits her lane
     if (!root.classList.contains('is-talking')) return;
     const width = bubble.offsetWidth;
     const viewLeft = x - window.scrollX;
     // No room above her head (she's near the top, or under the bar there)?
-    // Then the bubble goes beside her head, on whichever side has room.
-    const beside = y - window.scrollY - bubble.offsetHeight - 6 < ceiling();
-    root.classList.toggle('bubble-beside', beside);
-    let left;
-    if (beside) {
-      left = viewLeft - width - 6 >= 8 ? -width - 6 : size.w + 6;
-    } else {
-      // Above her head; in her lane it lines up with her right side, so it
-      // stays in the lane instead of hanging over the page.
-      const ideal = inLane ? size.w + 10 - width : size.w / 2 - width / 2;
-      left = clamp(viewLeft + ideal, 8, document.documentElement.clientWidth - width - 8) - viewLeft;
-    }
+    // In her lane the bubble goes under her feet, so it stays in the lane;
+    // elsewhere it slides down over her own head, never sideways onto the page.
+    const short = ceiling() - (y - window.scrollY - bubble.offsetHeight - 6); // > 0: missing room
+    const below = short > 0 && inLane;
+    const drop = short > 0 && !inLane ? Math.min(short, size.h) : 0;
+    root.classList.toggle('bubble-below', below);
+    root.classList.toggle('bubble-dropped', drop > 0);
+    bubble.style.setProperty('--drop', drop + 'px');
+    // Above her head; in her lane it lines up with her right side, so it
+    // stays in the lane instead of hanging over the page.
+    const ideal = inLane ? size.w + 10 - width : size.w / 2 - width / 2;
+    const left = clamp(viewLeft + ideal, 8, document.documentElement.clientWidth - width - 8) - viewLeft;
     bubble.style.left = left + 'px';
     bubble.style.setProperty('--tail', clamp(size.w / 2 - left, 14, width - 14) + 'px');
   }
@@ -531,7 +546,7 @@ const Rae = (function () {
     if (!goal) return;
     // Point toward the middle of the thing (in her lane, that's to the left).
     const r = el.getBoundingClientRect();
-    const toward = target.edge === 'lane' || goal.x + size.w / 2 > r.left + window.scrollX + r.width / 2 ? -1 : 1;
+    const toward = target.lane || goal.x + size.w / 2 > r.left + window.scrollX + r.width / 2 ? -1 : 1;
     moveTo(target, { pose: poseAfter, say: text, face: toward, hold: 2200 });
   }
 

@@ -147,6 +147,32 @@ const api = (function () {
     write(KEYS.releases, list);
   }
 
+  // The release pipeline only moves forward: Draft → In Review → Scheduled → Released.
+  function nextStatus(status) {
+    const at = STATUSES.indexOf(status);
+    return at >= 0 && at < STATUSES.length - 1 ? STATUSES[at + 1] : null;
+  }
+
+  // Moves a release one step along the pipeline. Only its own artist may do
+  // that: the check lives here, where a real server would make it, and the
+  // page merely hides the button on other artists' releases. A release that
+  // goes out early or late is dated today, the day it actually came out.
+  async function advanceStatus(releaseId, today) {
+    await wait(220);
+    const me = currentUser();
+    if (!me) throw new Error('Log in as the artist to change a release.');
+    const list = read(KEYS.releases, []);
+    const release = list.find((item) => item.id === releaseId);
+    if (!release) throw new Error('That release is gone.');
+    if (release.artist !== me.artist) throw new Error('Only its own artist can change that release.');
+    const next = nextStatus(release.status);
+    if (!next) throw new Error('That one is already out.');
+    release.status = next;
+    if (next === 'Released') release.date = toISODate(today);
+    write(KEYS.releases, list);
+    return { ...release };
+  }
+
   // Artists made by sign-ups are kept in storage; add them back on load.
   function loadArtists() {
     read(KEYS.artists, []).forEach((artist) => {
@@ -158,5 +184,6 @@ const api = (function () {
     canHash,
     demoUsers: DEMO_USERS.map((d) => ({ ...d })),
     init, logIn, signUp, logOut, currentUser, getReleases, saveReleases, loadArtists,
+    nextStatus, advanceStatus,
   };
 })();

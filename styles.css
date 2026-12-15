@@ -236,6 +236,7 @@ button:focus-visible {
 }
 
 .side__home svg { width: 22px; height: 22px; }
+.side__home + .side__home { margin-top: 2px; }
 .side__home:hover,
 .side__home[aria-current="page"] { color: var(--ink); background: var(--glass); }
 
@@ -1208,6 +1209,271 @@ body.is-landing .view {
 
 .empty { color: var(--muted); }
 
+/* ---------- Section titles with a "See all" link ---------- */
+
+.shelf__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.shelf__head .shelf__title { margin: 0; }
+
+.more-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.more-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Schedule: every release, with search, filters and status steps ---------- */
+
+.sched-tools { display: grid; gap: 14px; }
+
+.search { position: relative; display: flex; align-items: center; }
+.search svg {
+  position: absolute;
+  left: 16px;
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 18px 0 46px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px; /* 16px stops phones zooming in on focus */
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(0, 0, 0, .35);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.search input::placeholder { color: var(--dim); }
+.search input:focus { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+.sched-tools__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Upcoming / Past: one of three */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.seg button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+  transition: color .2s, background .2s;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { color: #150f22; background: var(--ink); }
+
+.pick select {
+  min-height: 50px;
+  padding: 0 42px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  background: rgba(0, 0, 0, .3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23aaa5bf' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 18px center / 12px 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  appearance: none;
+  cursor: pointer;
+}
+.pick select:focus { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+/* Status chips: each shows how many releases it would match */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--tone, var(--ink));
+  background: rgba(255, 255, 255, .045);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, #fff) 30%, transparent);
+  cursor: pointer;
+  transition: color .2s, background .2s, transform .2s;
+}
+.chip b { font-size: 12px; font-weight: 800; opacity: .75; }
+.chip:hover { transform: translateY(-1px); }
+.chip[aria-pressed="true"] { color: #150f22; background: var(--tone, var(--ink)); box-shadow: none; }
+.chip--mine { --tone: var(--coral); }
+
+.sched-tools__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.link-button {
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0 4px;
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  color: var(--ink);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-button[hidden] { display: none; }
+
+/* Logged out: how to get the step buttons */
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 20px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  color: var(--muted);
+  background: linear-gradient(100deg, rgba(157, 140, 255, .14), rgba(255, 79, 139, .08));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sched-results { display: grid; gap: 30px; outline: none; }
+.sched-results.is-swapping { animation: sched-swap .35s cubic-bezier(.2, .8, .2, 1); }
+@keyframes sched-swap { from { opacity: .2; transform: translateY(10px); } }
+
+.sched-section { display: grid; gap: 12px; }
+.sched-section__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+.sched-section__title small { font-family: var(--font-ui); font-size: 13px; font-weight: 700; color: var(--muted); }
+
+.sched { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.sched-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px 116px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 16px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background .2s;
+  animation: sched-row-in .5s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+.sched-results.is-quiet .sched-row:not(.is-moved) { animation: none; } /* no entrance while you type */
+@keyframes sched-row-in { from { opacity: 0; transform: translateY(14px); } }
+.sched-row:hover { background: var(--glass-strong); }
+.sched-row.is-mine { box-shadow: inset 3px 0 0 var(--c), inset 0 0 0 1px var(--line); }
+
+/* Just moved a step: the row flashes in its station colour */
+.sched-row.is-moved { animation: sched-row-moved 1.6s ease-out; }
+@keyframes sched-row-moved {
+  0%, 30% { background: color-mix(in srgb, var(--c) 26%, transparent); }
+}
+.sched-row.is-moved .pipe .is-now { animation: pipe-fill .7s cubic-bezier(.2, .8, .2, 1) .1s backwards; }
+@keyframes pipe-fill { from { transform: scaleX(0); } }
+
+.sched-row__main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 56px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.sched-row__main:hover .sched-row__title { text-decoration: underline; text-underline-offset: 3px; }
+.sched-row__art { flex: none; width: 56px; height: 56px; overflow: hidden; border-radius: 10px; }
+.sched-row__text { display: grid; min-width: 0; }
+.sched-row__title { overflow: hidden; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+.sched-row__sub { overflow: hidden; font-size: 13px; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.sched-row__station { font-weight: 800; color: var(--c); }
+.sched mark { padding: 0 1px; border-radius: 3px; color: inherit; background: color-mix(in srgb, var(--amber) 38%, transparent); }
+
+.sched-row__when { display: grid; font-size: 14px; font-weight: 700; }
+.sched-row__when small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.sched-row__when small.is-late { color: var(--coral); }
+
+.sched-row__status { display: grid; justify-items: start; gap: 7px; }
+
+/* Where it is in Draft → In Review → Scheduled → Released */
+.pipe { display: flex; gap: 3px; }
+.pipe i { width: 20px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .13); transform-origin: left; }
+.pipe .is-done { background: var(--tone); }
+
+.sched-row__act { display: flex; justify-content: flex-end; }
+.step-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #150f22;
+  background: var(--tone);
+  box-shadow: 0 10px 24px -12px var(--tone);
+  cursor: pointer;
+  transition: transform .2s, filter .2s;
+}
+.step-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.step-btn:disabled { cursor: progress; opacity: .55; transform: none; }
+
+.sched-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 26px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.sched-empty b { font-family: var(--font-display); font-size: 20px; color: var(--ink); }
+
 /* ---------- On-air ticker along the bottom ---------- */
 
 .ticker {
@@ -1591,7 +1857,7 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
 
 .rae__bubble {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + 4px - var(--drop, 0px));
   left: 0;
   width: max-content;
   max-width: min(270px, 72vw);
@@ -1614,9 +1880,12 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
 /* In mid-jump the bubble fades out, so it never sweeps across the page */
 .rae.is-flying .rae__bubble { opacity: 0; transition-duration: .12s; }
 
-/* No room above her head: the bubble sits beside it, without a tail */
-.rae.bubble-beside .rae__bubble { bottom: auto; top: 14px; }
-.rae.bubble-beside .rae__bubble::after { display: none; }
+/* No room above her head in her lane: the bubble goes under her feet */
+.rae.bubble-below .rae__bubble { bottom: auto; top: calc(100% + 6px); }
+.rae.bubble-below .rae__bubble::after { display: none; }
+
+/* No room above her head elsewhere: the bubble slides down over it (--drop) */
+.rae.bubble-dropped .rae__bubble::after { display: none; }
 
 .rae__bubble::after { /* tail pointing at her head */
   content: "";
@@ -1741,6 +2010,28 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   .tuner { height: 96px; }
   .tuner__name { display: none; } /* names would crowd; tiles and cards show them */
   .tuner__track { min-width: 520px; margin: 0 24px; }
+
+  /* "Schedule" is a wide word in the display font: keep it whole beside Rae */
+  .hero--schedule .hero__title { font-size: min(8vw, 42px); }
+
+  /* Schedule rows become small cards: title on top, date and status below */
+  .sched-tools { padding: 14px; }
+  .sched-tools__row .seg { flex: 1 1 100%; }
+  .seg button { flex: 1; padding: 0 10px; }
+  .pick { flex: 1 1 auto; }
+  .pick select { width: 100%; }
+  .hint { padding: 14px; }
+  .hint .button { width: 100%; }
+  .sched-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+    padding: 10px;
+  }
+  .sched-row__main { grid-column: 1 / -1; }
+  .sched-row__art { width: 48px; height: 48px; }
+  .sched-row__status { justify-items: end; }
+  .sched-row__act { grid-column: 1 / -1; }
+  .step-btn { width: 100%; }
 
   /* Shelves scroll sideways on phones */
   .shelf__row {

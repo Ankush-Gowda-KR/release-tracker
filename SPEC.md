@@ -34,10 +34,11 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
   - **Listen:** a preview for each artist, generated in the browser with Web Audio in their genre's style. Play buttons on artist and station pages, and a now-playing bar at the bottom (play / pause, a live visualizer).
   - Rae dances to the beat while music plays.
 
-- [ ] **3. Release schedule (the tracker view), status pipeline, filters & search**
+- [x] **3. Release schedule (the tracker view), status pipeline, filters & search**
   - One page listing every release: title, artist, station/genre, format, date, status (**`Draft` → `In Review` → `Scheduled` → `Released`**), split into Upcoming and Past.
   - A quick control to advance a release's status (updates the schedule, station pages and Rae's lines).
   - Filters: status, station, Upcoming / Past, plus a text **search** (title, artist, genre).
+  - *Built as `#/schedule` (sidebar link, "See all" links on the radio and station pages, "Move them along" on My releases). Only a release's own artist gets the next-step button, and `api.advanceStatus()` checks it too, as a real server would. "Release now" dates the release today.*
 
 - [x] **4. Placeholder accounts & fake backend API (`api.js`)**
   - Create a small fake backend module (`api.js`) exposing `signUp`, `logIn`, `logOut`, and `getReleases` (plus helpers to save a user's releases) backed by `localStorage`, structured so it can be swapped for a real server later.

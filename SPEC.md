@@ -51,10 +51,11 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
   - A cyberpunk login view (Sign Up toggle, Log Out in the header) with one-tap **"Try a demo profile"** buttons for all 4. Once logged in, Rae greets the artist by name and they get a "My releases" view.
   - **Testing note:** Web Crypto (`crypto.subtle`) requires `https://` or `localhost`, so test locally on `http://localhost:8765` and on the phone via the live **GitHub Pages HTTPS link** (show a helpful notice instead of crashing if opened on an insecure plain-HTTP LAN IP).
 
-- [ ] **5. Add / edit / delete releases, browser storage & reset demo data**
+- [x] **5. Add / edit / delete releases, browser storage & reset demo data**
   - An Add / Edit form (title, format, station, release date, status, short notes) plus Delete, for the signed-in artist's own releases, saved in `localStorage` through `api.js`.
   - Changes show up on every page right away and survive page reloads.
   - A **"Reset demo data"** control (with confirmation) that restores all seeded profiles and releases.
+  - *Built on My releases (`#/me`): Add a release, and Edit / Delete on each row, in a pop-up sheet (`<dialog>`). The station isn't a field: it comes from the artist. `api.saveRelease()` / `deleteRelease()` check the release is yours, like `advanceStatus()`, and a Released release can't be dated in the future. Delete and Reset ask first, with Cancel focused. Reset demo data is on My releases and the schedule.*
 
 - [x] **6. Scroll-driven intro** *(merged into step 1: the landing page is now the scroll-driven experience)*
 

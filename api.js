@@ -173,6 +173,64 @@ const api = (function () {
     return { ...release };
   }
 
+  // Checks a release from the form and tidies it up, or explains what's wrong.
+  function checkRelease(input, today) {
+    const title = String(input.title || '').trim().replace(/\s+/g, ' ');
+    if (!title) throw new Error('Give it a title.');
+    if (title.length > 80) throw new Error('Keep the title under 80 characters.');
+    if (!FORMATS.includes(input.format)) throw new Error('Pick a format.');
+    if (!STATUSES.includes(input.status)) throw new Error('Pick a status.');
+    const date = String(input.date || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parseISODate(date).getTime())) throw new Error('Pick a release date.');
+    if (input.status === 'Released' && date > toISODate(today)) {
+      throw new Error("A released release can't have a date in the future: pick today or earlier.");
+    }
+    const notes = String(input.notes || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+    return { title, format: input.format, status: input.status, date, notes };
+  }
+
+  // Adds a release (no id) or changes one (with its id). Like the status
+  // step, only its own artist may: checked here, as a real server would.
+  async function saveRelease(input, today) {
+    await wait(220);
+    const me = currentUser();
+    if (!me) throw new Error('Log in to add or change releases.');
+    const fields = checkRelease(input, today);
+    const list = read(KEYS.releases, []);
+    let release;
+    if (input.id) {
+      release = list.find((item) => item.id === input.id);
+      if (!release) throw new Error('That release is gone.');
+      if (release.artist !== me.artist) throw new Error('Only its own artist can change that release.');
+      Object.assign(release, fields);
+    } else {
+      const number = 1 + Math.max(0, ...list.map((item) => Number(item.id.slice(1)) || 0));
+      release = { id: 'r' + String(number).padStart(2, '0'), artist: me.artist, ...fields };
+      list.push(release);
+    }
+    write(KEYS.releases, list);
+    return { ...release };
+  }
+
+  async function deleteRelease(releaseId) {
+    await wait(220);
+    const me = currentUser();
+    if (!me) throw new Error('Log in to delete releases.');
+    const list = read(KEYS.releases, []);
+    const at = list.findIndex((item) => item.id === releaseId);
+    if (at < 0) throw new Error('That release is already gone.');
+    if (list[at].artist !== me.artist) throw new Error('Only its own artist can delete that release.');
+    list.splice(at, 1);
+    write(KEYS.releases, list);
+  }
+
+  // Back to how the demo started: the page reloads, re-seeds the releases
+  // and recreates the four demo artists. Every change, sign-up and login
+  // in this browser is wiped.
+  async function resetDemo() {
+    Object.values(KEYS).forEach((key) => localStorage.removeItem(key));
+  }
+
   // Artists made by sign-ups are kept in storage; add them back on load.
   function loadArtists() {
     read(KEYS.artists, []).forEach((artist) => {
@@ -184,6 +242,6 @@ const api = (function () {
     canHash,
     demoUsers: DEMO_USERS.map((d) => ({ ...d })),
     init, logIn, signUp, logOut, currentUser, getReleases, saveReleases, loadArtists,
-    nextStatus, advanceStatus,
+    nextStatus, advanceStatus, saveRelease, deleteRelease, resetDemo,
   };
 })();

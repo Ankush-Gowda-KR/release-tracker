@@ -4,6 +4,7 @@
 
 // The status pipeline, in order.
 const STATUSES = ['Draft', 'In Review', 'Scheduled', 'Released'];
+const FORMATS = ['Single', 'EP', 'Album', 'Remix', 'Live'];
 
 // Each station is a music genre, with its own frequency (MHz) and neon colour.
 const STATIONS = [

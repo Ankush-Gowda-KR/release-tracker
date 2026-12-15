@@ -668,13 +668,10 @@
       : ['Logging in needs the https link. On plain http the browser blocks the password hashing.', 'Everything else works here: stations, previews and the schedule.']));
   }
 
-  // A logged-in artist's own releases.
+  // A logged-in artist's own releases, to add, edit, delete and move along.
   function mePage(me) {
     const artist = artistById(me.artist);
     const station = stationById(artist.station);
-    const list = releasesBy(artist.id);
-    const upcoming = list.filter(isUpcoming).sort(soonestFirst);
-    const past = list.filter((r) => !isUpcoming(r)).sort(latestFirst);
     document.title = 'My releases · Release Radio';
 
     view.innerHTML = `
@@ -683,24 +680,44 @@
         <div class="hero__text">
           <p class="hud">Logged in · ${esc(me.email)}</p>
           <h1 class="hero__title glitch">My releases</h1>
-          <p class="hero__meta">${esc(artist.name)} · ${esc(station.name)} ${station.freq} · ${upcoming.length} coming · ${past.length} out</p>
+          <p class="hero__meta" id="mine-meta"></p>
           <div class="hero__actions">
+            <button class="button" type="button" data-add>Add a release</button>
             ${playButton('artist', artist.id, `Play a preview of ${artist.name}`, 'Play preview')}
-            <a class="button" href="#/schedule/mine">Move them along</a>
             <a class="button button--ghost" href="#/artist/${artist.id}">My public page</a>
           </div>
         </div>`, 'hero--media')}
       <div class="page" style="--c:${station.color}">
-        <section class="list-section"><h2 class="shelf__title reveal">Coming up</h2>${trackTable(upcoming, 'Your upcoming releases', false)}</section>
-        <section class="list-section"><h2 class="shelf__title reveal">Already out</h2>${trackTable(past, 'Your past releases', false)}</section>
+        <div class="sched-results" id="mine-results" tabindex="-1"></div>
+        <p class="mine-foot">
+          <a class="more-link" href="#/schedule/mine">See them on the full schedule</a>
+          <button class="link-button" type="button" data-reset>Reset demo data</button>
+        </p>
       </div>`;
 
-    const next = upcoming[0];
-    Rae.setLines(() => [
-      `Welcome back, ${artist.name}! ${plural(upcoming.length, 'release')} on the way.`,
-      next ? `Your next drop: ${next.title}, ${whenText(next.date)}.` : 'Nothing scheduled yet.',
-      `You're on ${station.name} ${station.freq}.`,
-    ]);
+    renderMine({ animate: true });
+    Rae.setLines(() => mineLines(api.currentUser() || me));
+  }
+
+  // Draws the artist's releases with their step, Edit and Delete buttons.
+  function renderMine({ animate = false, moved = '' } = {}) {
+    const results = byId('mine-results');
+    const me = api.currentUser();
+    if (!results || !me) return;
+    const artist = artistById(me.artist);
+    const station = stationById(artist.station);
+    const list = releasesBy(artist.id);
+    const upcoming = list.filter(isUpcoming).sort(soonestFirst);
+    const past = list.filter(isOut).sort(latestFirst);
+    byId('mine-meta').textContent = `${artist.name} · ${station.name} ${station.freq} · ${upcoming.length} coming · ${past.length} out`;
+    results.classList.toggle('is-quiet', !animate);
+    results.innerHTML = list.length
+      ? schedSection('Upcoming', 'soonest first', upcoming, me, moved, true) + schedSection('Past', 'latest first', past, me, moved, true)
+      : `<div class="sched-empty">
+          <b>No releases yet.</b>
+          <p>Add your first one and it's on the radio straight away.</p>
+          <button class="button" type="button" data-add>Add a release</button>
+        </div>`;
   }
 
   // The "Log in" button, or who's logged in, in the sidebar and top bars.
@@ -754,6 +771,21 @@
     if (form.id === 'login-form') {
       event.preventDefault();
       attempt(form, async () => afterLogin(await api.logIn(form.email.value, form.password.value), false));
+    } else if (form.getAttribute('id') === 'release-form') {
+      event.preventDefault();
+      const field = (name) => (form.elements[name] ? form.elements[name].value : '');
+      attempt(form, async () => {
+        const saved = await api.saveRelease({
+          id: field('releaseId'), title: field('title'), format: field('format'),
+          status: field('status'), date: field('date'), notes: field('notes'),
+        }, today);
+        const at = releases.findIndex((r) => r.id === saved.id);
+        if (at >= 0) releases[at] = saved;
+        else releases.push(saved);
+        closeSheet();
+        releasesChanged(saved.id);
+        Rae.cheer(at >= 0 ? `Saved: ${saved.title}.` : `${saved.title} is on the radio: ${saved.status.toLowerCase()}, ${whenText(saved.date)}.`);
+      });
     } else if (form.id === 'signup-form') {
       event.preventDefault();
       attempt(form, async () => afterLogin(await api.signUp({
@@ -869,7 +901,10 @@
           </div>
           <p class="sched-tools__foot">
             <span id="sched-count" aria-live="polite"></span>
-            <button class="link-button" type="button" data-clear>Clear filters</button>
+            <span class="sched-tools__links">
+              <button class="link-button" type="button" data-clear>Clear filters</button>
+              <button class="link-button" type="button" data-reset>Reset demo data</button>
+            </span>
           </p>
         </section>
         ${me ? '' : `
@@ -924,18 +959,20 @@
     return shown;
   }
 
-  function schedSection(title, order, list, me, moved) {
+  function schedSection(title, order, list, me, moved, manage = false) {
     if (!list.length) return '';
     return `
       <section class="sched-section" aria-label="${title}">
         <h2 class="sched-section__title">${title} <small>${plural(list.length, 'release')} · ${order}</small></h2>
-        <ol class="sched">${list.map((r, i) => schedRow(r, me, i, moved)).join('')}</ol>
+        <ol class="sched">${list.map((r, i) => schedRow(r, me, i, moved, manage)).join('')}</ol>
       </section>`;
   }
 
   // One release: cover, title, artist, station, format, date, status and its
-  // step along the pipeline, plus the next-step button if it's yours.
-  function schedRow(release, me, index, moved) {
+  // step along the pipeline, plus the next-step button if it's yours. On My
+  // releases (manage) it also gets its notes, Edit and Delete.
+  function schedRow(release, me, index, moved, manage = false) {
+    const text = manage ? esc : marked; // search highlights only on the schedule
     const station = stationOf(release);
     const step = STATUSES.indexOf(release.status);
     const next = api.nextStatus(release.status);
@@ -944,13 +981,17 @@
     const button = mine && next
       ? `<button class="step-btn ${tone(next)}" type="button" data-advance="${release.id}" aria-label="Move ${esc(release.title)} to ${next}">${next === 'Released' ? 'Release now' : '→ ' + next}</button>`
       : '';
+    const tools = manage && mine ? `
+          <button class="tool-btn" type="button" data-edit="${release.id}" aria-label="Edit ${esc(release.title)}">Edit</button>
+          <button class="tool-btn tool-btn--danger" type="button" data-delete="${release.id}" aria-label="Delete ${esc(release.title)}">Delete</button>` : '';
     return `
-      <li class="sched-row${mine ? ' is-mine' : ''}${release.id === moved ? ' is-moved' : ''}" data-release="${release.id}" style="--c:${station.color}; --i:${Math.min(index, 10)}">
+      <li class="sched-row${manage ? ' sched-row--manage' : ''}${mine ? ' is-mine' : ''}${release.id === moved ? ' is-moved' : ''}" data-release="${release.id}" style="--c:${station.color}; --i:${Math.min(index, 10)}">
         <a class="sched-row__main" href="#/artist/${release.artist}/${release.id}">
           <span class="sched-row__art">${rowArt.get(release.id)}</span>
           <span class="sched-row__text">
-            <span class="sched-row__title">${marked(release.title)}</span>
-            <span class="sched-row__sub">${marked(artistOf(release).name)} · <span class="sched-row__station">${marked(station.name)}</span> · ${esc(release.format)}</span>
+            <span class="sched-row__title">${text(release.title)}</span>
+            <span class="sched-row__sub">${text(artistOf(release).name)} · <span class="sched-row__station">${text(station.name)}</span> · ${esc(release.format)}</span>${manage && release.notes ? `
+            <span class="sched-row__notes">${esc(release.notes)}</span>` : ''}
           </span>
         </a>
         <span class="sched-row__when">${formatDate(release.date)}<small${isOverdue(release) ? ' class="is-late"' : ''}>${whenLabel(release)}</small></span>
@@ -958,8 +999,8 @@
           <span class="status ${tone(release.status)}">${release.status}</span>
           <span class="pipe ${tone(release.status)}" role="img" aria-label="Step ${step + 1} of ${STATUSES.length}">${STATUSES.map((s, i) =>
             `<i${i < step ? ' class="is-done"' : i === step ? ' class="is-done is-now"' : ''}></i>`).join('')}</span>
-        </span>${button ? `
-        <span class="sched-row__act">${button}</span>` : ''}
+        </span>${button || tools ? `
+        <span class="sched-row__act">${button}${tools}</span>` : ''}
       </li>`;
   }
 
@@ -994,8 +1035,7 @@
       const updated = await api.advanceStatus(id, today);
       const at = releases.findIndex((r) => r.id === id);
       if (at >= 0) releases[at] = updated;
-      renderTicker();
-      renderSchedule({ moved: id });
+      releasesChanged(id);
       const row = view.querySelector(`.sched-row[data-release="${id}"]`);
       const focusTo = row ? row.querySelector('[data-advance]') || row.querySelector('a') : byId('sched-results');
       if (focusTo) focusTo.focus({ preventScroll: true }); // keyboard users keep their place
@@ -1006,6 +1046,14 @@
       button.removeAttribute('aria-busy');
       Rae.say(problem.message);
     }
+  }
+
+  // A release changed: redraw whichever list is on screen, and the ticker.
+  // Every other page draws from the same list when you open it.
+  function releasesChanged(moved = '') {
+    renderTicker();
+    if (byId('sched-results')) renderSchedule({ moved });
+    if (byId('mine-results')) renderMine({ moved });
   }
 
   function advanceLine(release) {
@@ -1040,6 +1088,139 @@
     else if (filter === 'status' && value !== 'all' && filters.status === value) filters.status = 'all'; // tap again to undo
     else filters[filter] = value;
     filtersChanged(true);
+  });
+
+  /* ---------- Add, edit, delete and reset (step 5) ---------- */
+
+  const sheet = byId('sheet'); // a <dialog>: it keeps focus inside and closes on Esc
+  let sheetOpener = null;      // the button that opened it, to give focus back to
+  let pendingConfirm = null;   // what a confirmation's main button will do
+
+  function openSheet(html, opener, colour = '#9d8cff') {
+    sheet.innerHTML = html;
+    sheet.style.setProperty('--c', colour);
+    sheetOpener = opener || document.activeElement;
+    if (!sheet.open) sheet.showModal();
+  }
+
+  function closeSheet() {
+    if (sheet.open) sheet.close();
+  }
+
+  sheet.addEventListener('close', () => {
+    sheet.innerHTML = '';
+    pendingConfirm = null;
+    if (sheetOpener && sheetOpener.isConnected) sheetOpener.focus({ preventScroll: true });
+    sheetOpener = null;
+  });
+  sheet.addEventListener('click', (event) => { // a tap on the dimmed backdrop closes it
+    if (event.target === sheet) closeSheet();
+  });
+
+  // The add / edit form. The station comes from the artist, so it isn't asked.
+  // (No field is named "id": a form control called id would hide form.id.)
+  function releaseForm(release) {
+    const me = api.currentUser();
+    const artist = artistById(me.artist);
+    const station = stationById(artist.station);
+    const value = release || { title: '', format: 'Single', status: 'Draft', date: toISODate(addDays(today, 30)), notes: '' };
+    const options = (list, chosen) => list.map((item) => `<option${item === chosen ? ' selected' : ''}>${item}</option>`).join('');
+    return `
+      <form class="auth__form sheet__form" id="release-form" novalidate>
+        <h2 class="sheet__title" id="sheet-title">${release ? 'Edit release' : 'Add a release'}</h2>
+        <p class="sheet__sub">${esc(artist.name)} · ${esc(station.name)} ${station.freq}</p>
+        ${release ? `<input type="hidden" name="releaseId" value="${release.id}">` : ''}
+        <label>Title <input name="title" maxlength="80" autocomplete="off" required value="${esc(value.title)}"></label>
+        <div class="sheet__row">
+          <label>Format <select name="format">${options(FORMATS, value.format)}</select></label>
+          <label>Status <select name="status">${options(STATUSES, value.status)}</select></label>
+        </div>
+        <label>Release date <input name="date" type="date" required value="${value.date}"></label>
+        <label>Notes, if any <textarea name="notes" rows="3" maxlength="200">${esc(value.notes || '')}</textarea></label>
+        <p class="auth__error" role="alert"></p>
+        <div class="sheet__actions">
+          <button class="button" type="submit">${release ? 'Save changes' : 'Add release'}</button>
+          <button class="button button--ghost" type="button" data-sheet-close>Cancel</button>
+        </div>
+      </form>`;
+  }
+
+  // A yes/no question before something that can't be undone. Cancel gets
+  // the focus, so pressing Enter by reflex doesn't delete anything.
+  function confirmSheet({ title, text, yes, action }, opener) {
+    openSheet(`
+      <div class="sheet__confirm">
+        <h2 class="sheet__title" id="sheet-title">${title}</h2>
+        <p class="sheet__text">${text}</p>
+        <p class="auth__error" role="alert"></p>
+        <div class="sheet__actions">
+          <button class="button button--danger" type="button" data-confirm>${yes}</button>
+          <button class="button button--ghost" type="button" data-sheet-close autofocus>Cancel</button>
+        </div>
+      </div>`, opener, '#ff3b6b');
+    pendingConfirm = action;
+  }
+
+  async function runConfirm(button) {
+    if (!pendingConfirm || button.disabled) return;
+    const error = sheet.querySelector('.auth__error');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await pendingConfirm();
+      closeSheet();
+    } catch (problem) {
+      if (error) error.textContent = problem.message;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+
+  const short = (text, max = 90) => (text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text);
+
+  document.addEventListener('click', (event) => {
+    const add = event.target.closest('[data-add]');
+    const edit = event.target.closest('[data-edit]');
+    const remove = event.target.closest('[data-delete]');
+    const reset = event.target.closest('[data-reset]');
+    const colour = () => stationById(artistById(api.currentUser().artist).station).color;
+    if (add && api.currentUser()) {
+      openSheet(releaseForm(null), add, colour());
+    } else if (edit && api.currentUser()) {
+      const release = releases.find((r) => r.id === edit.dataset.edit);
+      if (release) openSheet(releaseForm(release), edit, colour());
+    } else if (remove) {
+      const release = releases.find((r) => r.id === remove.dataset.delete);
+      if (!release) return;
+      confirmSheet({
+        title: `Delete “${esc(release.title)}”?`,
+        text: "It disappears from the radio, the schedule and your page. This can't be undone.",
+        yes: 'Delete',
+        action: async () => {
+          await api.deleteRelease(release.id);
+          releases = releases.filter((r) => r.id !== release.id);
+          rowArt.delete(release.id);
+          releasesChanged();
+          Rae.say(`${release.title} is off the radio.`);
+        },
+      }, remove);
+    } else if (reset) {
+      confirmSheet({
+        title: 'Reset the demo data?',
+        text: 'Every release, status change and sign-up in this browser goes back to how it started, and you’ll be logged out.',
+        yes: 'Reset demo data',
+        action: async () => {
+          await api.resetDemo();
+          sessionStorage.setItem('rr.flash', 'Demo data reset: everything is back to how it started.');
+          history.replaceState(null, '', '#/radio');
+          location.reload();
+        },
+      }, reset);
+    } else if (event.target.closest('[data-sheet-close]')) {
+      closeSheet();
+    } else if (event.target.closest('[data-confirm]')) {
+      runConfirm(event.target.closest('[data-confirm]'));
+    }
   });
 
   /* ---------- Rae's lines, built from the live data ---------- */
@@ -1093,6 +1274,19 @@
     ].filter(Boolean);
   }
 
+  function mineLines(me) {
+    const artist = artistById(me.artist);
+    const station = stationById(artist.station);
+    const list = releasesBy(artist.id);
+    const next = nextDrop(list);
+    return [
+      `Welcome back, ${artist.name}! ${plural(list.filter(isUpcoming).length, 'release')} on the way.`,
+      next ? `Your next drop: ${next.title}, ${whenText(next.date)}.` : 'Nothing scheduled yet. Add a release!',
+      'Add, edit, delete or move your releases along. Every page sees it at once.',
+      `You're on ${station.name} ${station.freq}.`,
+    ];
+  }
+
   function scheduleLines() {
     const me = api.currentUser();
     const count = (status) => releases.filter((r) => r.status === status).length;
@@ -1117,7 +1311,7 @@
     }
     if (el.dataset.release) {
       const r = releases.find((item) => item.id === el.dataset.release);
-      return `${r.title} by ${artistOf(r).name}: ${r.status.toLowerCase()}, ${whenText(r.date)}.`;
+      return `${r.title} by ${artistOf(r).name}: ${r.status.toLowerCase()}, ${whenText(r.date)}.${r.notes ? ' ' + short(r.notes) : ''}`;
     }
     const a = artistById(el.dataset.artist);
     return `${a.name}. ${a.bio}`;
@@ -1412,6 +1606,11 @@
     renderSidebar();
     renderTicker();
     route();
+    const flash = sessionStorage.getItem('rr.flash'); // e.g. "Demo data reset", set before a reload
+    if (flash) {
+      sessionStorage.removeItem('rr.flash');
+      setTimeout(() => Rae.cheer(flash), 1200);
+    }
     everySecond();
     setInterval(everySecond, 1000);
     window.addEventListener('hashchange', route);

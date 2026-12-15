@@ -324,7 +324,7 @@
       <section class="hero hero--landing" data-perch="floor" data-perch-phone data-perch-inset="58" style="--c:#ff2a8a">
         <div class="hero__body">
           <p class="hud">Live from the studio</p>
-          <h1 class="land-title">Release <span class="accent">Radio</span></h1>
+          <h1 class="land-title" data-keep-clear>Release <span class="accent">Radio</span></h1>
           <p class="land-sub">Every song the studio is making, on one dial: ${STATIONS.length} stations, ${ARTISTS.length} artists, ${upcoming} releases on the way.</p>
           <a class="button" href="#/radio">Enter the radio</a>
         </div>

@@ -504,20 +504,29 @@ const Rae = (function () {
     if (!root.classList.contains('is-talking')) return;
     const width = bubble.offsetWidth;
     const viewLeft = x - window.scrollX;
-    // No room above her head (she's near the top, or under the bar there)?
-    // In her lane the bubble goes under her feet, so it stays in the lane;
-    // elsewhere it slides down over her own head, never sideways onto the page.
-    const short = ceiling() - (y - window.scrollY - bubble.offsetHeight - 6); // > 0: missing room
-    const below = short > 0 && inLane;
-    const drop = short > 0 && !inLane ? Math.min(short, size.h) : 0;
-    root.classList.toggle('bubble-below', below);
-    root.classList.toggle('bubble-dropped', drop > 0);
-    bubble.style.setProperty('--drop', drop + 'px');
     // Above her head; in her lane it lines up with her right side, so it
     // stays in the lane instead of hanging over the page.
     const ideal = inLane ? size.w + 10 - width : size.w / 2 - width / 2;
     const left = clamp(viewLeft + ideal, 8, document.documentElement.clientWidth - width - 8) - viewLeft;
     bubble.style.left = left + 'px';
+    // How high the bubble may reach: below any bar at the top, and below text
+    // marked data-keep-clear (the landing's big title) wherever it would sit over it.
+    const head = y - window.scrollY;
+    const from = viewLeft + left;
+    let roof = ceiling();
+    for (const el of document.querySelectorAll('[data-keep-clear]')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > from && r.left < from + width && r.bottom <= head) roof = Math.max(roof, r.bottom + 6);
+    }
+    // Not enough room under that roof? In her lane the bubble goes under her
+    // feet, so it stays in the lane; elsewhere it slides down over her own
+    // head, never sideways onto the page.
+    const short = roof - (head - bubble.offsetHeight - 6); // > 0: missing room
+    const below = short > 0 && inLane;
+    const drop = short > 0 && !inLane ? Math.min(short, size.h) : 0;
+    root.classList.toggle('bubble-below', below);
+    root.classList.toggle('bubble-dropped', drop > 0);
+    bubble.style.setProperty('--drop', drop + 'px');
     bubble.style.setProperty('--tail', clamp(size.w / 2 - left, 14, width - 14) + 'px');
   }
 

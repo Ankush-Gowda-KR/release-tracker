@@ -1673,6 +1673,11 @@ body.is-landing .view {
 }
 
 .demo__btn:hover { background: var(--glass-strong); transform: translateY(-2px); }
+
+/* Over plain http logging in can't work, so the buttons show they're off */
+.demo__btn:disabled,
+.auth__form .button:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: grayscale(.6); }
+.demo__off { margin: -6px 0 14px; font-size: 14px; font-weight: 700; color: #ffd9a0; }
 .demo__btn:disabled { opacity: .6; cursor: progress; }
 .demo__btn .art { flex: none; width: 44px; height: 44px; border-radius: 50%; }
 .demo__btn span { display: grid; min-width: 0; }

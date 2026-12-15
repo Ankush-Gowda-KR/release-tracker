@@ -617,11 +617,14 @@
   function loginPage() {
     document.title = 'Log in · Release Radio';
     const options = STATIONS.map((s) => `<option value="${s.id}">${esc(s.name)} · ${s.freq}</option>`).join('');
+    // The password hashing needs a secure page (https or localhost). Over plain
+    // http on the Wi-Fi the buttons say they're off, instead of doing nothing.
+    const off = api.canHash ? '' : ' disabled aria-describedby="login-off"';
     const demos = api.demoUsers.map((demo) => {
       const artist = artistById(demo.artist);
       const station = stationById(artist.station);
       return `
-        <button class="demo__btn" type="button" data-demo="${demo.email}" style="--c:${station.color}">
+        <button class="demo__btn" type="button" data-demo="${demo.email}" style="--c:${station.color}"${off}>
           ${avatar(artist, station.color)}
           <span><b>${esc(artist.name)}</b><small>${esc(station.name)} · log in with one tap</small></span>
         </button>`;
@@ -633,7 +636,7 @@
         <h1 class="hero__title glitch">Log in</h1>
         <p class="hero__meta">Track your own releases. Accounts are a demo: they live only in this browser.</p>`)}
       <div class="page">
-        ${api.canHash ? '' : `<p class="notice">Logins need a secure page, so they don't work over plain http on your Wi-Fi. Open the https link (or localhost) to log in.</p>`}
+        ${api.canHash ? '' : `<p class="notice" id="login-off">Logging in is switched off on this page. Passwords are hashed with Web Crypto, which browsers only allow on https or localhost, and this is plain http over Wi-Fi. Open the https link to log in. Everything else works here.</p>`}
         <section class="auth panel reveal">
           <div class="auth__tabs" role="tablist" aria-label="Log in or sign up">
             <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="login-form">Log in</button>
@@ -643,7 +646,7 @@
             <label>Email <input name="email" type="email" autocomplete="username" required></label>
             <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
             <p class="auth__error" role="alert"></p>
-            <button class="button" type="submit">Log in</button>
+            <button class="button" type="submit"${off}>Log in</button>
           </form>
           <form class="auth__form" id="signup-form" role="tabpanel" aria-labelledby="tab-signup" hidden novalidate>
             <label>Artist name <input name="name" autocomplete="nickname" required></label>
@@ -651,15 +654,18 @@
             <label>Password <span class="auth__hint">8+ characters</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
             <label>Your station <select name="station">${options}</select></label>
             <p class="auth__error" role="alert"></p>
-            <button class="button" type="submit">Create account</button>
+            <button class="button" type="submit"${off}>Create account</button>
           </form>
         </section>
         <section class="reveal">
           <h2 class="shelf__title">Try a demo profile</h2>
+          ${api.canHash ? '' : `<p class="demo__off">Off on plain http: open the https link to use these.</p>`}
           <div class="demo">${demos}</div>
         </section>
       </div>`;
-    Rae.setLines(() => ['Log in to track your own releases.', "No account? Tap a demo profile and you're in."]);
+    Rae.setLines(() => (api.canHash
+      ? ['Log in to track your own releases.', "No account? Tap a demo profile and you're in."]
+      : ['Logging in needs the https link. On plain http the browser blocks the password hashing.', 'Everything else works here: stations, previews and the schedule.']));
   }
 
   // A logged-in artist's own releases.

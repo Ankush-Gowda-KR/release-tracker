@@ -2,6 +2,10 @@
 
 Gemini (the reviewer) writes here, with the newest round at the top. Ankush strikes out anything he disagrees with before the builder fixes it. The builder ticks each box once it's fixed.
 
+## Review 8 — Fix 7 verification (phone tabs, picker arrow & resize re-perch) (2026-12-15)
+
+- [x] No issues found — ready for phone check.
+
 ## Review 7 — Step 3: Release schedule, filters, search & status pipeline (2026-12-15)
 
 - [x] **No top-level `Schedule` or `Radio` link on phones (`index.html`, `styles.css`):** Below `960 px`, `.side` is hidden and `.topbar` only shows the logo (`#/`), auth controls, and clock. Phone users have no direct way to open `#/schedule` from the header (they only find filtered `"See all"` links after scrolling `#/radio` or opening a station, or `"Move them along"` on `#/me`), and no header link back to `#/radio` without tapping the logo back to the landing page. Add compact `Radio` and `Schedule` links to `.topbar` (or a slim nav row under it) on `<= 959 px`.

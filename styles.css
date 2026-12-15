@@ -585,7 +585,8 @@ body.is-landing .view {
   top: 0;
   height: 100vh;
   height: 100svh;
-  overflow: hidden;
+  overflow: hidden; /* fallback for browsers without "clip" */
+  overflow: clip;   /* clips without being something the wheel or touchpad can grab, so scrolling always moves the page */
   perspective: 1400px;
   perspective-origin: 50% 30%;
 }
@@ -651,7 +652,8 @@ body.is-landing .view {
   inset: 116px 0 calc(var(--ticker-h) + 26px);
   width: min(1040px, 90vw);
   margin: 0 auto;
-  overflow: hidden;
+  overflow: hidden; /* fallback */
+  overflow: clip;   /* see .tumble__stage: a card under the cursor mustn't catch the scroll */
   border-radius: 28px;
   background: #110d1b;
   box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .9), inset 0 0 0 1px var(--line);
@@ -1531,7 +1533,7 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
   opacity: .9;
-  filter: drop-shadow(0 0 3px rgba(255, 120, 220, .7)) drop-shadow(0 0 12px rgba(157, 134, 255, .5));
+  filter: drop-shadow(0 0 3px rgba(255, 95, 191, .7)) drop-shadow(0 0 12px rgba(79, 125, 255, .55));
   animation: holo-flicker 7s steps(1, end) infinite;
 }
 
@@ -1543,7 +1545,7 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   top: 25%;
   bottom: 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 106, 213, .2), transparent);
+  background: radial-gradient(closest-side, rgba(91, 140, 255, .22), transparent);
   filter: blur(8px);
   pointer-events: none;
 }

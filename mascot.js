@@ -17,7 +17,7 @@ const Rae = (function () {
 
   /* ---------- Her drawing (SVG, in a 148 × 214 box) ---------- */
 
-  // She's a hologram: soft violet-pink light with bright edges, standing in the
+  // She's a hologram: pink and blue light with bright edges, standing in the
   // beam of a little projector. The scan lines, glow and flicker come from CSS,
   // so the drawing itself stays simple.
 
@@ -27,15 +27,15 @@ const Rae = (function () {
   const HIPS = [[54, 104], [66, 104]];
   const HEAD_SCALE = 0.92;
 
-  const EDGE = 'stroke="#fff0fd" stroke-opacity=".85"'; // the bright rim of a hologram
-  const INK = '#2c1470';                                  // her eyes, brows and mouth
+  const EDGE = 'stroke="#eef3ff" stroke-opacity=".85"'; // the bright rim of a hologram
+  const INK = '#1b1f5e';                                  // her eyes, brows and mouth
 
   // One leg, hanging from the hip at (0, 0): stocking, garter band, platform boot.
   const LEG = `
     <path d="M-5.5 0C-6 16-5 32-3.8 46-3.4 60-3 74-2.6 86H2.6C3 74 3.4 60 3.8 46 5 32 6 16 5.5 0Z" fill="url(#raeDark)" ${EDGE} stroke-width=".8"/>
     <rect x="-5.6" y="16" width="11.2" height="2.4" rx="1.2" fill="#ff5fbf"/>
     <path d="M-4.6 70H4.6L5.2 92 7.6 94V100H-6.6V94L-5.2 92Z" fill="url(#raeChrome)" ${EDGE} stroke-width=".8" stroke-linejoin="round"/>
-    <path d="M-4.4 77H4.4M-4.6 84H4.6" stroke="#9d86ff" stroke-width="1"/>
+    <path d="M-4.4 77H4.4M-4.6 84H4.6" stroke="#8fa6ff" stroke-width="1"/>
     <rect x="-7" y="99" width="15" height="3.2" rx="1.4" fill="#ff5fbf"/>`;
 
   // One arm, hanging from the shoulder at (0, 0); the forearm turns at the elbow.
@@ -44,7 +44,7 @@ const Rae = (function () {
     <rect x="-4.4" y="20" width="8.8" height="4" rx="2" fill="#fff"/>
     <g data-joint="${fore}" transform="translate(0 24)">
       <path d="M-3.2 0L-2.5 18H2.5L3.2 0Z" fill="url(#raeSkin)" ${EDGE} stroke-width=".6" stroke-linejoin="round"/>
-      <rect x="-3.2" y="12.5" width="6.4" height="2.2" rx="1.1" fill="#ffb547"/>
+      <rect x="-3.2" y="12.5" width="6.4" height="2.2" rx="1.1" fill="#8fb8ff"/>
       <ellipse cx="0" cy="21" rx="3" ry="3.8" fill="url(#raeSkin)" ${EDGE} stroke-width=".6"/>
     </g>`;
 
@@ -61,16 +61,16 @@ const Rae = (function () {
   const SVG = `
 <svg class="rae__svg" viewBox="-14 -4 148 214" aria-hidden="true">
   <defs>
-    <linearGradient id="raeHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f52f0"/><stop offset=".55" stop-color="#a873ff"/><stop offset="1" stop-color="#ff78c6"/></linearGradient>
-    <linearGradient id="raeJacket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad8"/><stop offset=".55" stop-color="#9d86ff"/><stop offset="1" stop-color="#ffc2a8"/></linearGradient>
-    <linearGradient id="raeSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2f4"/><stop offset="1" stop-color="#e9c6ff"/></linearGradient>
-    <linearGradient id="raeDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b41c9"/><stop offset="1" stop-color="#3a2a94"/></linearGradient>
-    <linearGradient id="raeIris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1aa8"/><stop offset=".55" stop-color="#9a6bff"/><stop offset="1" stop-color="#ffc4ee"/></linearGradient>
-    <linearGradient id="raeChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cbbcff"/></linearGradient>
-    <linearGradient id="raeBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6ad5" stop-opacity="0"/><stop offset="1" stop-color="#ff6ad5" stop-opacity=".32"/></linearGradient>
+    <linearGradient id="raeHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6bff"/><stop offset=".55" stop-color="#8a7dff"/><stop offset="1" stop-color="#ff6ec7"/></linearGradient>
+    <linearGradient id="raeJacket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fd2"/><stop offset=".55" stop-color="#8a9bff"/><stop offset="1" stop-color="#9fd0ff"/></linearGradient>
+    <linearGradient id="raeSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe4f3"/><stop offset="1" stop-color="#dfe6ff"/></linearGradient>
+    <linearGradient id="raeDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3549c9"/><stop offset="1" stop-color="#222f8f"/></linearGradient>
+    <linearGradient id="raeIris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3ab8"/><stop offset=".55" stop-color="#5b8cff"/><stop offset="1" stop-color="#ffc4ee"/></linearGradient>
+    <linearGradient id="raeChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c3d2ff"/></linearGradient>
+    <linearGradient id="raeBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8cff" stop-opacity="0"/><stop offset="1" stop-color="#5b8cff" stop-opacity=".36"/></linearGradient>
   </defs>
   <path d="M53 205H67L92 64H28Z" fill="url(#raeBeam)"/>
-  <ellipse cx="60" cy="205" rx="17" ry="3.2" fill="#2a1460" stroke="#ff6ad5" stroke-width="1.3"/>
+  <ellipse cx="60" cy="205" rx="17" ry="3.2" fill="#16226e" stroke="#ff5fbf" stroke-width="1.3"/>
   <ellipse cx="60" cy="205" rx="9" ry="1.5" fill="#ffd6f5"/>
   <g data-joint="fig">
     <g data-joint="hairBack" transform="translate(${NECK}) scale(${HEAD_SCALE})">
@@ -79,16 +79,16 @@ const Rae = (function () {
     <g data-joint="legA" transform="translate(${HIPS[0]})">${LEG}</g>
     <g data-joint="legB" transform="translate(${HIPS[1]})">${LEG}</g>
     <path d="M56.5 44h7v14h-7z" fill="url(#raeSkin)"/>
-    <path d="M56.5 44h7v4c-2.2 1.2-4.8 1.2-7 0z" fill="#9a78ff" opacity=".45"/>
+    <path d="M56.5 44h7v4c-2.2 1.2-4.8 1.2-7 0z" fill="#7f95ff" opacity=".45"/>
     <path d="M50 57C54 59.5 66 59.5 70 57L71 74C68 77.5 52 77.5 49 74Z" fill="url(#raeDark)" ${EDGE} stroke-width=".8"/>
-    <path d="M57.4 63.5v6l4.4-3zM62.6 63.5v6" fill="#ffb547" stroke="#ffb547" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M57.4 63.5v6l4.4-3zM62.6 63.5v6" fill="#ff5fbf" stroke="#ff5fbf" stroke-width="1.1" stroke-linejoin="round"/>
     <path d="M50.5 74.5h19l-1 17.5h-17z" fill="url(#raeSkin)"/>
-    <path d="M59.6 84h.8" stroke="#9a78ff" stroke-width=".8" stroke-linecap="round"/>
+    <path d="M59.6 84h.8" stroke="#7f95ff" stroke-width=".8" stroke-linecap="round"/>
     <path d="M51 93h18l7 23H44z" fill="url(#raeDark)" ${EDGE} stroke-width=".8"/>
-    <path d="M55 93l-3 23M60 93v23M65 93l3 23" stroke="#8f78ff" stroke-width=".9"/>
+    <path d="M55 93l-3 23M60 93v23M65 93l3 23" stroke="#6f8dff" stroke-width=".9"/>
     <path d="M44 116h32" stroke="#ff5fbf" stroke-width="1.8" stroke-linecap="round"/>
     <rect x="50.5" y="90.6" width="19" height="3.6" rx="1" fill="${INK}"/>
-    <rect x="58" y="90.9" width="4" height="3" rx=".6" fill="#ffb547"/>
+    <rect x="58" y="90.9" width="4" height="3" rx=".6" fill="#8fb8ff"/>
     <path d="M44 57C40.5 58 38.5 61 38.5 66L39.5 80C42.5 82 46.5 82 49.5 80L50.5 60Z" fill="url(#raeJacket)" ${EDGE} stroke-width=".8"/>
     <path d="M76 57C79.5 58 81.5 61 81.5 66L80.5 80C77.5 82 73.5 82 70.5 80L69.5 60Z" fill="url(#raeJacket)" ${EDGE} stroke-width=".8"/>
     <path d="M49 57C54 61 66 61 71 57L69 54.5C64 57.5 56 57.5 51 54.5Z" fill="#fff"/>
@@ -103,7 +103,7 @@ const Rae = (function () {
       <ellipse cx="8.6" cy="-13.4" rx="2.8" ry="1.3" fill="#ff7aa8" opacity=".5"/>
       <g class="rae__eyes-open">${eye(-6.5, -1)}${eye(6.5, 1)}</g>
       <path class="rae__eyes-shut" d="M-10.8-20q4.3 2.4 8.6 0M2.2-20q4.3 2.4 8.6 0" stroke="${INK}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <path d="M.3-13.6q.9.6.3 1.4" stroke="#b38cff" stroke-width=".8" fill="none" stroke-linecap="round"/>
+      <path d="M.3-13.6q.9.6.3 1.4" stroke="#9aa8ff" stroke-width=".8" fill="none" stroke-linecap="round"/>
       <path class="rae__mouth rae__mouth--rest" d="M-2.2-8.2q2.2 1.4 4.4 0" stroke="#a3245f" stroke-width="1.1" fill="none" stroke-linecap="round"/>
       <g class="rae__mouth rae__mouth--talk"><path d="M-2.3-8.9Q0-9.4 2.3-8.9Q1.7-5.7 0-5.7Q-1.7-5.7-2.3-8.9Z" fill="#6a1440"/><path d="M-1.3-6.5Q0-7.5 1.3-6.5Q0-5.8-1.3-6.5Z" fill="#ff7aa8"/></g>
       <path class="rae__mouth rae__mouth--smile" d="M-3.2-8.9q3.2 4 6.4 0q-3.2 1.2-6.4 0z" fill="#6a1440"/>
@@ -111,17 +111,17 @@ const Rae = (function () {
       <path d="M-10-28.4q3.4-1.6 6.8-.6M3.2-29q3.4-1 6.8.6" stroke="${INK}" stroke-width="1" fill="none" stroke-linecap="round"/>
       <path d="M-17-31C-19-20-18-8-15 2L-12-2C-13.5-10-14-20-13.5-29Z" fill="url(#raeHair)" ${EDGE} stroke-width=".9"/>
       <path d="M17-31C19-20 18-8 15 2L12-2C13.5-10 14-20 13.5-29Z" fill="url(#raeHair)" ${EDGE} stroke-width=".9"/>
-      <path d="M-8-49c4-2 9-2 13 .5" stroke="#e8d4ff" stroke-width="1.2" fill="none" opacity=".8" stroke-linecap="round"/>
+      <path d="M-8-49c4-2 9-2 13 .5" stroke="#dbe6ff" stroke-width="1.2" fill="none" opacity=".8" stroke-linecap="round"/>
       <path d="M14-30c1 8 1 16-1 26" stroke="#ff9fd2" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <path d="M-1-52.5C-5-60 3-63 5-57.5" stroke="#8a6bff" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M-1-52.5C-5-60 3-63 5-57.5" stroke="#5b7dff" stroke-width="1.8" fill="none" stroke-linecap="round"/>
       <path d="M-16.5-33C-17-56 17-56 16.5-33" stroke="url(#raeChrome)" stroke-width="2.8" fill="none" stroke-linecap="round"/>
       <rect x="-21" y="-34" width="8" height="15" rx="4" fill="url(#raeChrome)" ${EDGE} stroke-width=".8"/>
       <rect x="13" y="-34" width="8" height="15" rx="4" fill="url(#raeChrome)" ${EDGE} stroke-width=".8"/>
       <rect class="rae__light" x="-19.6" y="-31" width="2" height="9" rx="1" fill="#ff5fbf"/>
       <rect class="rae__light" x="17.6" y="-31" width="2" height="9" rx="1" fill="#ff5fbf"/>
-      <path class="rae__light" d="M-11-58q11-7 22 0" stroke="#ffb547" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-      <path d="M18-34l3.6-7" stroke="#cbbcff" stroke-width="1.1" stroke-linecap="round"/>
-      <circle class="rae__light" cx="22" cy="-41.6" r="1.4" fill="#ffb547"/>
+      <path class="rae__light" d="M-11-58q11-7 22 0" stroke="#7fb0ff" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <path d="M18-34l3.6-7" stroke="#c3d2ff" stroke-width="1.1" stroke-linecap="round"/>
+      <circle class="rae__light" cx="22" cy="-41.6" r="1.4" fill="#ff5fbf"/>
     </g>
   </g>
 </svg>`;

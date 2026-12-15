@@ -72,7 +72,7 @@ One step at a time, with slash commands so each round is one command: `/build-st
 
 Everything you see is made in code: the city is drawn on a canvas, the covers and Rae are SVG, and the music is synthesized with the Web Audio API. The only outside files are the fonts, [Unbounded](https://fonts.google.com/specimen/Unbounded) and [Manrope](https://fonts.google.com/specimen/Manrope), from Google Fonts.
 
-**Tested** in Chrome on desktop (1280 and 1440 px wide) and at phone sizes (375 and 320 px), and on the live https site, logins included. Also opened on a real phone over Wi-Fi.
+**Tested** in Chrome on desktop (1280 and 1440 px wide), at phone sizes (375 and 320 px), and on a real phone on the live https site, logins included.
 
 ## Files
 

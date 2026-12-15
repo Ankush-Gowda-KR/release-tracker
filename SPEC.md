@@ -59,11 +59,11 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
 
 - [x] **6. Scroll-driven intro** *(merged into step 1: the landing page is now the scroll-driven experience)*
 
-- [ ] **7. Phone polish, GitHub Pages check & `README.md`**
+- [x] **7. Phone polish, GitHub Pages check & `README.md`**
   - Final responsive and UX pass at 375 px and desktop: touch targets ≥ 44 px, crisp empty states, clear focus/keyboard states, no clipped text or horizontal overflow, and verified on GitHub Pages HTTPS (including phone login/hashing).
   - Write `README.md` with:
     - What the Release Tracker does and its UI/UX choices (in plain words).
     - How to run locally (`index.html` or `python3 -m http.server 8765`) and live GitHub Pages link.
     - Explicit note that **accounts are a client-side demo stored in the browser** (with hashed passwords) and `api.js` can be swapped for a real backend later.
     - **"How it was built"** section naming every tool used (Ankush's design & testing, Claude Code as builder, Gemini in Antigravity as planner/reviewer).
-  - *Done (15 Dec): README with screenshots in `docs/`; live at https://ankush-gowda-kr.github.io/release-tracker/; final checks at 1440, 1280, 375 and 320 px (targets ≥ 44 px, empty states, keyboard focus, no sideways scroll); a demo login works on the live https site (desktop Chrome). Left before ticking: Ankush logs in with a demo profile on his phone over the live link.*
+  - *Done (15 Dec): README with screenshots in `docs/`; live at https://ankush-gowda-kr.github.io/release-tracker/; final checks at 1440, 1280, 375 and 320 px (targets ≥ 44 px, empty states, keyboard focus, no sideways scroll); a demo login works on the live https site (desktop Chrome). Ankush then logged in with a demo profile on his phone over the live link: works.*

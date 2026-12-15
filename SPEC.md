@@ -66,3 +66,4 @@ A cyberpunk radio for an AI music studio's releases. Each **station is a genre**
     - How to run locally (`index.html` or `python3 -m http.server 8765`) and live GitHub Pages link.
     - Explicit note that **accounts are a client-side demo stored in the browser** (with hashed passwords) and `api.js` can be swapped for a real backend later.
     - **"How it was built"** section naming every tool used (Ankush's design & testing, Claude Code as builder, Gemini in Antigravity as planner/reviewer).
+  - *Done (15 Dec): README with screenshots in `docs/`; live at https://ankush-gowda-kr.github.io/release-tracker/; final checks at 1440, 1280, 375 and 320 px (targets ≥ 44 px, empty states, keyboard focus, no sideways scroll); a demo login works on the live https site (desktop Chrome). Left before ticking: Ankush logs in with a demo profile on his phone over the live link.*

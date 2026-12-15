@@ -166,7 +166,8 @@ const Rae = (function () {
   let jump = null;
   let action = null;         // a short pose after arriving: { pose, until }
   let onArrive = null;
-  let perches = [];
+  let perches = [];          // where she may stand at this screen size
+  let pagePerches = [];      // every perch the page offered
   let lastMove = 0;
   let lastTick = 0;
   let talking = false;
@@ -552,8 +553,9 @@ const Rae = (function () {
 
   // A new page: she drops in from above onto its first perch.
   function enter(list) {
-    perches = [...list].filter(allowed);
-    if (!perches.length) perches = [...list].slice(0, 1);
+    pagePerches = [...list];
+    perches = pagePerches.filter(allowed);
+    if (!perches.length) perches = pagePerches.slice(0, 1);
     if (!perches.length) return;
     const target = perchOf(perches[0]);
     const goal = spotFor(target);
@@ -576,6 +578,21 @@ const Rae = (function () {
     beat = on && bpm ? 60000 / bpm : 500;
   }
 
+  // Resizing across a breakpoint changes her size, whether she has a lane, and
+  // which spots she may use, so once it settles she re-picks her spot.
+  let resizeTimer = 0;
+  function onResize() {
+    measure();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!perch) return;
+      perches = pagePerches.filter(allowed);
+      if (!perches.length) perches = pagePerches.slice(0, 1);
+      const el = perches.includes(perch.el) ? perch.el : perches[0];
+      if (el) moveTo(perchOf(el, el === perch.el ? perch.fx : undefined));
+    }, 200);
+  }
+
   function init(rootEl) {
     root = rootEl;
     const body = root.querySelector('.rae__body');
@@ -585,7 +602,7 @@ const Rae = (function () {
     bubble = root.querySelector('.rae__bubble');
     textEl = root.querySelector('.rae__text');
     measure();
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
     body.addEventListener('click', () => {
       hop({ pose: 'wave', hold: 900 });

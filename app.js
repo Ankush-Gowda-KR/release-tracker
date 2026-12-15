@@ -606,7 +606,7 @@
       if (link.dataset.station === stationId) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.querySelectorAll('.side__home').forEach((link) => {
+    document.querySelectorAll('.side__home, .topnav__link').forEach((link) => {
       if (link.getAttribute('href') === '#/' + page) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
@@ -842,7 +842,7 @@
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             <span class="sr-only">Search releases</span>
-            <input id="sched-q" type="search" placeholder="Search a title, artist or genre" autocomplete="off" spellcheck="false">
+            <input id="sched-q" type="search" placeholder="Search title, artist, genre" autocomplete="off" spellcheck="false">
           </label>
           <div class="sched-tools__row">
             <div class="seg" role="group" aria-label="Upcoming or past">

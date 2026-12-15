@@ -1299,9 +1299,13 @@ body.is-landing .view {
   color: var(--ink);
   background: rgba(0, 0, 0, .3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23aaa5bf' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 18px center / 12px 8px;
   box-shadow: inset 0 0 0 1px var(--line);
-  appearance: none;
+  -webkit-appearance: none; /* older engines */
+  -moz-appearance: none;
+  appearance: none; /* our chevron replaces the browser's arrow */
   cursor: pointer;
 }
+.pick select::-ms-expand { display: none; }
+.pick select::picker-icon { display: none; } /* Chromium's newer select arrow */
 .pick select:focus { outline: 2px solid var(--violet); outline-offset: 2px; }
 
 /* Status chips: each shows how many releases it would match */
@@ -1960,6 +1964,27 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   }
   .topbar .live { margin: 0; padding: 0; }
   .topbar .auth-slot { margin-left: auto; }
+  .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
+
+  /* Radio and Schedule, as a row of two tabs under the logo */
+  .topnav { order: 3; display: flex; flex: 1 1 100%; gap: 6px; }
+  .topnav__link {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+    text-decoration: none;
+    background: rgba(255, 255, 255, .03);
+  }
+  .topnav__link svg { width: 20px; height: 20px; }
+  .topnav__link:hover,
+  .topnav__link[aria-current="page"] { color: var(--ink); background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--line); }
   .view { min-height: 0; }
   .tuner__track { min-width: 620px; } /* swipe the dial on small screens */
 }
@@ -2012,7 +2037,7 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   .tuner__track { min-width: 520px; margin: 0 24px; }
 
   /* "Schedule" is a wide word in the display font: keep it whole beside Rae */
-  .hero--schedule .hero__title { font-size: min(8vw, 42px); }
+  .hero--schedule .hero__title { font-size: clamp(21px, 7.2vw, 42px); }
 
   /* Schedule rows become small cards: title on top, date and status below */
   .sched-tools { padding: 14px; }
@@ -2085,7 +2110,9 @@ body.has-player .shell { padding-bottom: calc(var(--ticker-h) + 90px); }
   .rae__bubble { max-width: 130px; }
   .hero__title { font-size: clamp(28px, 9vw, 38px); }
   .logo__name { font-size: 13px; }
-  .land-bar .logo__name { font-size: 12px; }
+  .land-bar .logo__name,
+  .topbar .logo__name { font-size: 12px; }
+  .topbar .logo { gap: 6px; padding: 0 2px; } /* room for your avatar and Log out beside it */
   .topbar .live { font-size: 12px; gap: 6px; }
 }
 

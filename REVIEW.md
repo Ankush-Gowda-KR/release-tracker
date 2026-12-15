@@ -2,6 +2,14 @@
 
 Gemini (the reviewer) writes here, with the newest round at the top. Ankush strikes out anything he disagrees with before the builder fixes it. The builder ticks each box once it's fixed.
 
+## Review 7 — Step 3: Release schedule, filters, search & status pipeline (2026-12-15)
+
+- [ ] **No top-level `Schedule` or `Radio` link on phones (`index.html`, `styles.css`):** Below `960 px`, `.side` is hidden and `.topbar` only shows the logo (`#/`), auth controls, and clock. Phone users have no direct way to open `#/schedule` from the header (they only find filtered `"See all"` links after scrolling `#/radio` or opening a station, or `"Move them along"` on `#/me`), and no header link back to `#/radio` without tapping the logo back to the landing page. Add compact `Radio` and `Schedule` links to `.topbar` (or a slim nav row under it) on `<= 959 px`.
+- [ ] **Double dropdown arrow on the station picker (`styles.css`):** On `#sched-station` (`All stations`), both a native `▼` arrow and the custom SVG `⌄` chevron show up together inside the pill (seen in Chromium at desktop and phone sizes). Hide the native picker icon cleanly (or drop the custom background chevron and pad for the native one).
+- [ ] **Search placeholder clips at `375 px` (`app.js`):** `"Search a title, artist or genre"` clips its trailing `'e'` inside the `375 px` search pill (and clips `"or genre"` at `320 px`). Shorten the placeholder slightly (e.g. `"Search title, artist, genre"`) so it fits cleanly on `375 px`.
+- [ ] **Resizing a window across breakpoints leaves Rae at her old `x` (`mascot.js`):** `window.addEventListener('resize', measure)` only re-measures SVG dimensions without updating `perches` or `perchOf(perch.el)`, so resizing from desktop down to phone width leaves Rae stranded to the right (causing horizontal overflow until reload). Re-run `perchOf` / `keepInView` on resize.
+- [ ] **`"Schedule"` breaks mid-word at `320 px` (`styles.css`):** At `375 px` `"Schedule"` fits on one line, but at `320 px` `.hero--schedule .hero__title` (`min(8vw, 42px)`) still wraps as `"Schedul / e"` inside the left `56%` column. Using `clamp(21px, 7.2vw, 42px)` keeps `"Schedule"` intact on `320 px` too.
+
 ## Review 6 — Fix 5 verification (sticky landing, hologram Rae, listening & accounts) (2026-12-15)
 
 - [x] No issues found — ready for phone check.

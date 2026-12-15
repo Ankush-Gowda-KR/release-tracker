@@ -2,6 +2,12 @@
 
 Gemini (the reviewer) writes here, with the newest round at the top. Ankush strikes out anything he disagrees with before the builder fixes it. The builder ticks each box once it's fixed.
 
+## Review 10 — Fix 9 & Step 7 (`README.md`, screenshots & final checks) (2026-12-15)
+
+What passed: All Fix 9 fixes verified at `1280x800` and `375x812` (Rae reads release notes on hover/focus in `#/me`, `#/schedule` and station tables without leaving her perch; plain-HTTP disabled cursor fixed to `not-allowed`; sidebar artist count updates immediately on sign-up; `1280x800` `#/me` header keeps a `200 px` gap before Rae's bubble; `375x812` hero titles like `"Good afternoon"` and `"Bubblegum Protocol"` stay whole with zero Rae overlap). Step 7 verified clean: zero console errors, zero horizontal scroll (`1280`, `375`, `320 px`), all measured touch targets `>= 44 px`, visible `:focus-visible` rings, `prefers-reduced-motion` support, and [README.md](README.md) with crisp screenshots in `docs/`, honest demo/backend notes, tool credits, and no secrets. Left for Ankush: live HTTPS login test on phone.
+
+- [ ] **Minor `320x568` bubble overlap on ultra-narrow screens** (`styles.css` `@media (max-width: 640px)` / `@media (max-width: 380px)`): Everything is clean at `375 px`, `#/radio`, and `#/schedule`, but at `320x568` (with a `15 px` scrollbar), Rae's speech bubble overlaps the trailing `'o'` in `"Release Radio"` on `#/` (`.hero--landing .hero__body` has `max-width: 100%` while `.land-sub` is `55%`) and grazes the right edge of `.hero__body` (`max-width: 56%`, `x ≈ 167.9`) against `.rae__bubble` (`x ≈ 167.25`) on `#/me` and artist heroes. *(Tiny polish only; strike out if targeting `>= 375 px`.)*
+
 ## Review 9 — Step 5: Add / edit / delete releases, reset demo data & plain-HTTP notice (2026-12-15)
 
 What passed: Add/edit `<dialog>` form (defaults, validation for empty title and `Released` in the future, editing fields, moving between Upcoming and Past, saving to `localStorage`, immediate sync across `#/me`, `#/schedule`, `#/artist/...`, ticker, and reload persistence), Delete and Reset demo data confirmation dialogs (`Cancel` focused, Escape/Cancel focus return, full wipe & re-seed of 24 artists and 56 releases), and mobile layout (`375 px` and `320 px` sheets and `>= 44 px` touch targets with zero horizontal scroll).
